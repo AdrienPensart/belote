@@ -99,6 +99,19 @@ angular.module('meltdownApp', [])
       }
     };
 
+    vm.swapPartner = function (table) {
+      if (!window.confirm('Échanger de partenaire sur cette table ? Tout le monde doit être d\'accord.')) {
+        return;
+      }
+      $http.post('/table/swapPartner?tableId=' + encodeURIComponent(table.id)).then(() => {
+        vm.refreshTables();
+      }, (rejection) => {
+        const started = rejection.data && /started/.test(rejection.data.message || '');
+        window.alert(started ? 'La partie a commencé : les partenaires ne peuvent plus être échangés.' : 'Échange impossible sur cette table.');
+        vm.refreshTables();
+      });
+    };
+
     vm.ready = function (ready) {
       this.changeUserState({ ready });
     };
@@ -141,7 +154,10 @@ angular.module('meltdownApp', [])
               return a.pseudo.localeCompare(b.pseudo);
             });
           }
-          return { name: fullTable.table.name, id: fullTable.table.id, panama: fullTable.table.panama, users: users, readyCount, inThatTable: onThatTable, teams: fullTable.teams, scoreTeam1: fullTable.scoreTeam1 || 0, scoreTeam2: fullTable.scoreTeam2 || 0, pointsLimit: fullTable.table.pointsLimit };
+          // partners can be exchanged on a table played in teams of two, until a score is recorded
+          const myTeam = fullTable.teams.find((team) => team.users.some((elem) => elem.pseudo === vm.user.pseudo));
+          const canSwapPartner = !fullTable.table.panama && !!myTeam && myTeam.users.length === 2 && !fullTable.scoreTeam1 && !fullTable.scoreTeam2;
+          return { name: fullTable.table.name, id: fullTable.table.id, panama: fullTable.table.panama, users: users, readyCount, inThatTable: onThatTable, canSwapPartner, teams: fullTable.teams, scoreTeam1: fullTable.scoreTeam1 || 0, scoreTeam2: fullTable.scoreTeam2 || 0, pointsLimit: fullTable.table.pointsLimit };
         });
         vm.tables.sort((a, b) => (b.panama ? 1 : 0) - (a.panama ? 1 : 0) || (b.inThatTable ? 1 : 0) - (a.inThatTable ? 1 : 0));
         vm.onTable = newOnTable;
@@ -194,6 +210,11 @@ angular.module('meltdownApp', [])
 
     $http.get('/me').then((response) => {
       vm.user = response.data;
+      // the welcome disclaimer must be accepted once before playing
+      if (!vm.user.disclaimerAcceptedAt) {
+        window.location.href = '/disclaimer';
+        return;
+      }
       // periodic refresh, in case a websocket notification is missed
       setInterval(vm.refreshTables, 5000);
       vm.refreshTables().then(() => {

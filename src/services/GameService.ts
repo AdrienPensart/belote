@@ -16,6 +16,8 @@ import { users, tables, tablesUsers, gameModes, rounds } from '../db/schema'; //
 import { and, eq, sql, asc } from 'drizzle-orm';
 import { generateFullTables, TEAMS } from '../table';
 
+export class SwapPartnerError extends Error {}
+
 export class GameService {
 	db: DrizzleSqliteDODatabase<any>;
 	constructor(db: DrizzleSqliteDODatabase<any>) {
@@ -236,6 +238,38 @@ export class GameService {
 				.set({ team: teamPlayerOne, tableId: tableIdPlayerOne })
 				.where(and(eq(tablesUsers.tableId, tableIdPlayerTwo), eq(tablesUsers.userId, userIdPlayerTwo)));
 		}
+	}
+
+	// A seated player trades their partner for the next player of the table, so repeated calls go
+	// through every possible partner. Only before the first round is recorded: scores are kept per team.
+	// Returns the pseudo of the new partner.
+	public async swapPartner(tableId: number, user: User): Promise<string> {
+		const table = (await this.getTables()).find((fullTable) => fullTable.table.id === tableId);
+		const myTeam = table?.teams.find((team) => team.users.some((player) => player.id === user.id));
+		if (!table || table.table.panama || !myTeam) {
+			throw new SwapPartnerError('not on this table');
+		}
+		if (myTeam.users.length !== 2) {
+			throw new SwapPartnerError('this table is not played with partners');
+		}
+		if ((await this.getRounds(tableId)).length > 0) {
+			throw new SwapPartnerError('the game has started: partners can no longer be exchanged');
+		}
+		const partner = myTeam.users.find((player) => player.id !== user.id)!;
+		const others = table.teams
+			.flatMap((team) => team.users.map((player) => ({ player, team: team.name })))
+			.filter((seat) => seat.player.id !== user.id)
+			.sort((a, b) => a.player.id - b.player.id);
+		const next = others[(others.findIndex((seat) => seat.player.id === partner.id) + 1) % others.length];
+		await this.db
+			.update(tablesUsers)
+			.set({ team: next.team })
+			.where(and(eq(tablesUsers.tableId, tableId), eq(tablesUsers.userId, partner.id)));
+		await this.db
+			.update(tablesUsers)
+			.set({ team: myTeam.name })
+			.where(and(eq(tablesUsers.tableId, tableId), eq(tablesUsers.userId, next.player.id)));
+		return next.player.pseudo;
 	}
 
 	public async changeReadyState(request: Request) {

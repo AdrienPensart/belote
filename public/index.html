@@ -77,6 +77,14 @@
 						<span ng-style="{ color: table.teams[1].name }">{{table.teams[1].name}}</span>
 						<span style="color: var(--text-secondary)">/ {{table.pointsLimit}}</span>
 					</span>
+					<button
+						class="swap_partner"
+						ng-if="table.canSwapPartner"
+						ng-click="ctrl.swapPartner(table)"
+						title="Changer de partenaire avec le joueur suivant de la table (possible avant le premier score)"
+					>
+						🔄 Échanger de partenaire
+					</button>
 					<a ng-if="!table.panama && table.inThatTable" href="/table?tableId={{table.id}}" style="color: var(--gold); margin-left: 10px"
 						>🃏 Compteur (beta)</a
 					>

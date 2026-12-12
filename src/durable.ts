@@ -101,6 +101,9 @@ export class MyDurableObject extends DurableObject<Env> {
 		await this.queueService.vote(user, vote);
 		return await this.queueService.evaluate();
 	}
+	async adminEmptyQueue(gameModeId: number): Promise<number> {
+		return await this.queueService.empty(gameModeId);
+	}
 	async adminDistributeQueue(gameModeId: number): Promise<number> {
 		return await this.queueService.forceDistribute(gameModeId);
 	}
@@ -167,6 +170,9 @@ export class MyDurableObject extends DurableObject<Env> {
 		await this.userService.genMissingTokens();
 		return this.userService.validateToken(token, admin);
 	}
+	async acceptDisclaimer(userId: number) {
+		await this.userService.acceptDisclaimer(userId);
+	}
 	async changeUserState(request: Request, pseudo: string) {
 		await this.userService.changeUserState(request, pseudo);
 	}
@@ -181,6 +187,19 @@ export class MyDurableObject extends DurableObject<Env> {
 		const userId = await this.userService.quit(pseudo);
 		await this.gameService.quit(userId);
 		await this.queueService.evaluate();
+	}
+	// Ends the session of every user but the given one: they leave the Panama and their queue, and
+	// must log in again. Tables being played are deleted first, without winner, so nobody stays seated.
+	// Returns the number of users logged out.
+	async adminLogoutEveryoneExcept(pseudo: string): Promise<number> {
+		await this.adminDeleteAllTables();
+		const others = (await this.userService.getUserList()).filter((user) => user.pseudo.toLowerCase() !== pseudo.toLowerCase());
+		for (const other of others) {
+			const userId = await this.userService.quit(other.pseudo);
+			await this.gameService.quit(userId);
+		}
+		await this.queueService.evaluate();
+		return others.length;
 	}
 	async finish(tableId: number, winningTeam: string, pseudo: string | undefined) {
 		return await this.gameService.finish(tableId, winningTeam, pseudo);
@@ -267,6 +286,10 @@ export class MyDurableObject extends DurableObject<Env> {
 
 		// regenerate
 		await this.adminGenerateTables();
+	}
+
+	async swapPartner(tableId: number, user: User): Promise<string> {
+		return await this.gameService.swapPartner(tableId, user);
 	}
 
 	async swapPeople(pseudos: string[]) {

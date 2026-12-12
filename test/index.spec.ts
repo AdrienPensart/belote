@@ -48,6 +48,7 @@ function basicUser(name: string): User {
 		queueGameModeId: null,
 		queueJoinedAt: null,
 		queueVote: null,
+		disclaimerAcceptedAt: null,
 		email: '',
 	};
 }

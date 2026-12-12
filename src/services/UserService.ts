@@ -179,6 +179,10 @@ export class UserService {
 		}
 	}
 
+	public async acceptDisclaimer(userId: number) {
+		await this.db.update(users).set({ disclaimerAcceptedAt: Date.now() }).where(eq(users.id, userId));
+	}
+
 	public async quit(pseudo: string): Promise<number | undefined> {
 		const user = await this.db
 			.select()

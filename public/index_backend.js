@@ -73,6 +73,23 @@ angular.module('meltdownAdmin', [])
       $http.post('/admin/queues/distribute?gameModeId=' + encodeURIComponent(queue.gameModeId))
         .then(() => vm.refreshTables(), () => vm.refreshTables());
     };
+    vm.emptyQueue = function (queue) {
+      if (!window.confirm(`Sortir les ${queue.players.length} joueur(s) de la file ${queue.name} ?`)) {
+        return;
+      }
+      $http.post('/admin/queues/empty?gameModeId=' + encodeURIComponent(queue.gameModeId))
+        .then(() => vm.refreshTables(), () => vm.refreshTables());
+    };
+    // ends the session of every user but the admin who clicks
+    vm.logoutEveryone = function () {
+      if (!window.confirm('Déconnecter tous les utilisateurs sauf vous ? Les tables en cours seront supprimées, sans gagnant.')) {
+        return;
+      }
+      $http.post('/admin/users/logoutAll').then(() => {
+        vm.refreshTables();
+        vm.loadUsers();
+      });
+    };
     vm.setUserQueue = function (user) {
       $http.post('/admin/users/queue', { pseudo: user.pseudo, gameModeId: user.queueGameModeId || null })
         .then(() => vm.refreshTables(), () => vm.refreshTables());

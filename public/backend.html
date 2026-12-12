@@ -44,6 +44,18 @@
 					table{{queue.completeTables > 1 ? 's' : ''}})
 				</button>
 			</div>
+			<div class="button_container_admin">
+				<button
+					class="secondary_background"
+					type="button"
+					ng-repeat="queue in vm.queues track by queue.gameModeId"
+					ng-disabled="queue.players.length === 0"
+					ng-click="vm.emptyQueue(queue)"
+					title="Sortir tous les joueurs de cette file (ils restent au Panama)"
+				>
+					Vider {{queue.name}}
+				</button>
+			</div>
 		</div>
 
 		<div class="admin-section">
@@ -52,6 +64,14 @@
 				<button class="secondary_background" type="button" onclick="window.open('/users.html', '_blank')">Liste</button>
 				<button class="secondary_background" type="button" onclick="window.open('/user_create.html', '_blank')">Créer</button>
 				<button class="secondary_background" type="button" ng-if="vm.isLocal" ng-click="vm.createRandomUser()">Créer aléatoire</button>
+				<button
+					class="secondary_background"
+					type="button"
+					ng-click="vm.logoutEveryone()"
+					title="Déconnecter tous les utilisateurs sauf vous : les tables en cours sont supprimées, ils quittent le Panama et doivent se reconnecter"
+				>
+					Déconnecter tout le monde
+				</button>
 			</div>
 			<div class="button_container_admin" ng-if="vm.isLocal">
 				<button class="secondary_background" type="button" ng-click="vm.testUsersVote('start')">Test : voter commencer</button>

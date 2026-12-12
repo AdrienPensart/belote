@@ -749,3 +749,10 @@ a:hover {
 	opacity: 1;
 }
 
+/* "exchange partner" button in the header line of the player's table */
+.swap_partner {
+	flex: none;
+	margin-left: 10px;
+	padding: 3px 8px;
+	font-size: 11px;
+}

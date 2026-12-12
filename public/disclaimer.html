@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Bienvenue au Meltdown</title>
+		<script src="/local_title.js"></script>
+		<link rel="stylesheet" href="/styles.css" />
+		<link rel="icon" type="image/png" href="/favicon.png" />
+	</head>
+	<body>
+		<div class="form disclaimer">
+			<h2>Bienvenue aux jeux de cartes du Bar Meltdown</h2>
+			<p class="disclaimer__meeting">Rendez-vous tous les mardis à partir de 17h30.</p>
+			<p>Voici quelques considérations à prendre en compte :</p>
+			<ul>
+				<li>Utilisez le système de files d'attente afin de maximiser le nombre de joueurs qui jouent ensemble.</li>
+				<li>Si votre table finit plus rapidement, n'hésitez pas à prendre une bière ou à jouer au Panama !</li>
+				<li>Essayez d'éviter les revanches afin de faire tourner les joueurs entre eux.</li>
+				<li>
+					Accueillez les débutants avec bienveillance, apprenez-leur à jouer calmement car ils pourraient être dans votre équipe à la
+					prochaine distribution !
+				</li>
+				<li>
+					Vous avez toujours la possibilité de créer vos propres tables : si vous voulez absolument jouer avec des personnes particulières,
+					n'utilisez pas les files ou la distribution manuelle.
+				</li>
+				<li>Vous pouvez apporter votre propre jeu ou en demander un au bar.</li>
+				<li>Ne vous mettez « Prêt » ou dans une file que si vous êtes réellement disponible pour jouer tout de suite.</li>
+				<li>
+					En cas de désaccord sur une règle ou un score, consultez la page des règles ; si le doute persiste, on rejoue la donne.
+				</li>
+				<li>Jouez à un rythme raisonnable, d'autres joueurs attendent peut-être la fin de votre table.</li>
+				<li>On joue pour le plaisir : pas de reproches à son partenaire, et on félicite les gagnants.</li>
+				<li>
+					Acceptez la distribution des tables et des équipes telle qu'elle est tirée, sans chercher à choisir vos partenaires ; vous avez
+					la possibilité d'échanger de partenaire sur la même table si vous avez déjà joué ensemble.
+				</li>
+			</ul>
+			<p>
+				Avant de jouer, vous pouvez consulter les <a href="/rules" target="_blank">règles du jeu</a> et la
+				<a href="/valeurs.webp" target="_blank">valeur des cartes</a>.
+			</p>
+			<p class="error" id="disclaimer-error" hidden>Impossible d'enregistrer votre réponse, réessayez.</p>
+			<div class="button_container">
+				<button type="button" id="disclaimer-accept">J'accepte</button>
+				<button type="button" id="disclaimer-leave" class="secondary_background">Quitter</button>
+			</div>
+		</div>
+
+		<style>
+			.disclaimer {
+				max-width: 640px;
+				margin-top: 16px;
+			}
+			.disclaimer h2 {
+				margin-top: 0;
+			}
+			.disclaimer__meeting {
+				color: var(--gold);
+				font-weight: 600;
+			}
+			.disclaimer ul {
+				padding-left: 20px;
+			}
+			.disclaimer li {
+				margin-bottom: 8px;
+				line-height: 1.4;
+			}
+			.disclaimer a {
+				color: var(--gold);
+			}
+			.disclaimer .button_container {
+				padding: 0;
+				margin-bottom: 0;
+			}
+		</style>
+		<script>
+			(function () {
+				var token = (localStorage.getItem('token') || '').trim();
+				if (!token) {
+					window.location.href = '/login';
+					return;
+				}
+				function call(path, method) {
+					return fetch(path, { method: method, headers: { Authorization: token } });
+				}
+				function toLogin() {
+					localStorage.removeItem('username');
+					localStorage.removeItem('token');
+					window.location.href = '/login';
+				}
+				// Accepting is saved on the account: the page is not shown again.
+				document.getElementById('disclaimer-accept').addEventListener('click', function () {
+					call('/user/acceptDisclaimer', 'POST').then(
+						function (response) {
+							if (response.status === 401) {
+								toLogin();
+							} else if (response.ok) {
+								window.location.href = '/';
+							} else {
+								document.getElementById('disclaimer-error').hidden = false;
+							}
+						},
+						function () {
+							document.getElementById('disclaimer-error').hidden = false;
+						},
+					);
+				});
+				// Leaving logs the player out; the disclaimer comes back at their next login.
+				document.getElementById('disclaimer-leave').addEventListener('click', function () {
+					call('/user/quit', 'GET').then(toLogin, toLogin);
+				});
+			})();
+		</script>
+	</body>
+</html>

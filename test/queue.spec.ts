@@ -194,4 +194,92 @@ describe('Game mode queues', () => {
 		}
 		expect((await playingTables(admin)).length).toBe(before + 2);
 	});
+
+	it('lets an admin empty a queue, and log out everyone else', async () => {
+		const admin = await createAccount('queuecleaner');
+		await runInDurableObject(stub, async (_instance: MyDurableObject, state) => {
+			state.storage.sql.exec("UPDATE users SET admin = 1 WHERE pseudo = 'queuecleaner'");
+		});
+		const beloteId = (await queues(admin)).Belote.gameModeId;
+		const first = await createAccount('queuecleaned0');
+		const second = await createAccount('queuecleaned1');
+		await post('/queue/join', first, { gameModeId: beloteId });
+		await post('/queue/join', second, { gameModeId: beloteId });
+		const queued = (await queues(admin)).Belote.players.length;
+		expect(queued).toBeGreaterThanOrEqual(2);
+
+		expect((await post(`/admin/queues/empty?gameModeId=${beloteId}`, first, {})).status).toBe(403);
+		const emptied = await post(`/admin/queues/empty?gameModeId=${beloteId}`, admin, {});
+		expect(await emptied.json()).toEqual({ playersRemoved: queued });
+		expect((await queues(admin)).Belote.players).toEqual([]);
+
+		// emptying a queue keeps its players in the panama; logging everyone out does not,
+		// and it also ends the tables being played
+		await post('/queue/join', first, { gameModeId: beloteId });
+		const coincheId = (await queues(admin)).Coinche.gameModeId;
+		for (let index = 0; index < 4; index++) {
+			await post('/queue/join', await createAccount(`queueseated${index}`), { gameModeId: coincheId });
+		}
+		await post(`/admin/queues/distribute?gameModeId=${coincheId}`, admin, {});
+		expect((await playingTables(admin)).length).toBeGreaterThanOrEqual(1);
+		expect((await post('/admin/users/logoutAll', first, {})).status).toBe(403);
+		expect((await post('/admin/users/logoutAll', admin, {})).status).toBe(200);
+		expect((await worker.fetch(`${BASE}/me`, { headers: { Authorization: first } })).status).toBe(401);
+		expect((await worker.fetch(`${BASE}/me`, { headers: { Authorization: second } })).status).toBe(401);
+
+		expect((await queues(admin)).Belote.players).toEqual([]);
+		expect(await playingTables(admin)).toEqual([]);
+		const tables = (await (await worker.fetch(`${BASE}/tables`, { headers: { Authorization: admin } })).json()) as FullTable[];
+		const panama = tables.find((fullTable) => fullTable.table.panama)!;
+		expect(panama.teams[0].users.map((user) => user.pseudo)).toEqual(['queuecleaner']);
+	});
+
+	it('lets a seated player exchange partner until the game starts', async () => {
+		const admin = await createAccount('swapadmin');
+		await runInDurableObject(stub, async (_instance: MyDurableObject, state) => {
+			state.storage.sql.exec("UPDATE users SET admin = 1 WHERE pseudo = 'swapadmin'");
+		});
+		const beloteId = (await queues(admin)).Belote.gameModeId;
+		await post(`/admin/queues/empty?gameModeId=${beloteId}`, admin, {});
+		const tokens: string[] = [];
+		for (let index = 0; index < 4; index++) {
+			tokens.push(await createAccount(`swapplayer${index}`));
+			await post('/queue/join', tokens[index], { gameModeId: beloteId });
+		}
+		await post(`/admin/queues/distribute?gameModeId=${beloteId}`, admin, {});
+		const seated = async () =>
+			(await playingTables(admin)).find((fullTable) =>
+				fullTable.teams.some((team) => team.users.some((user) => user.pseudo === 'swapplayer0')),
+			)!;
+		const partnerOf = (fullTable: FullTable) =>
+			fullTable.teams
+				.find((team) => team.users.some((user) => user.pseudo === 'swapplayer0'))!
+				.users.find((user) => user.pseudo !== 'swapplayer0')!.pseudo;
+		const tableId = (await seated()).table.id;
+
+		// not seated there: refused
+		expect((await post(`/table/swapPartner?tableId=${tableId}`, admin, {})).status).toBe(400);
+
+		// three exchanges go through the three possible partners and come back to the first one
+		const partners = [partnerOf(await seated())];
+		for (let index = 0; index < 3; index++) {
+			const response = await post(`/table/swapPartner?tableId=${tableId}`, tokens[0], {});
+			expect(response.status).toBe(200);
+			const table = await seated();
+			expect(table.teams.map((team) => team.users.length)).toEqual([2, 2]);
+			expect(((await response.json()) as { partner: string }).partner).toBe(partnerOf(table));
+			partners.push(partnerOf(table));
+		}
+		expect(new Set(partners.slice(0, 3)).size).toBe(3);
+		expect(partners[3]).toBe(partners[0]);
+
+		// once a round is recorded the teams are fixed
+		await runInDurableObject(stub, async (_instance: MyDurableObject, state) => {
+			state.storage.sql.exec(
+				"INSERT INTO rounds (table_id, contract_team, points_team1_raw, points_team2_raw, score_team1, score_team2, contract_success) VALUES (?, 'red', 100, 62, 100, 62, 1)",
+				tableId,
+			);
+		});
+		expect((await post(`/table/swapPartner?tableId=${tableId}`, tokens[0], {})).status).toBe(400);
+	});
 });

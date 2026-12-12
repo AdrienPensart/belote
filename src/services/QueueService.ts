@@ -183,6 +183,21 @@ export class QueueService {
 		return distributed;
 	}
 
+	// Admin decision: takes every player out of a queue. Returns the number of players removed.
+	async empty(gameModeId: number): Promise<number> {
+		const gameMode = (await this.queueModes()).find((queueMode) => queueMode.id === gameModeId);
+		if (!gameMode) {
+			throw new QueueError('this game mode has no queue');
+		}
+		const players = (await this.members()).get(gameMode.id) ?? [];
+		await this.db
+			.update(users)
+			.set({ queueGameModeId: null, queueJoinedAt: null, queueVote: null })
+			.where(eq(users.queueGameModeId, gameMode.id));
+		await this.setMinTables(gameMode, QUEUE_MIN_TABLES);
+		return players.length;
+	}
+
 	// Admin decision: distributes every complete table of a queue right away, without vote and even
 	// with a single complete table. Returns the number of tables created.
 	async forceDistribute(gameModeId: number): Promise<number> {

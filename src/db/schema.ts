@@ -25,6 +25,9 @@ export const users = sqliteTable('users', {
 	queueGameModeId: integer('queueGameModeId').references((): AnySQLiteColumn => gameModes.id, { onDelete: 'set null' }),
 	queueJoinedAt: integer('queueJoinedAt'),
 	queueVote: text('queueVote'),
+
+	// When the player accepted the welcome disclaimer; null until then, so it is shown at their next visit.
+	disclaimerAcceptedAt: integer('disclaimerAcceptedAt'),
 });
 
 // ======================================================================

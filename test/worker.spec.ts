@@ -44,6 +44,18 @@ describe('Worker routes', () => {
 		expect(admin.status).toBe(403);
 	});
 
+	it('remembers that the disclaimer was accepted', async () => {
+		const token = await createAccount('disclaimeruser');
+		const headers = { Authorization: token };
+		const before = (await (await worker.fetch(`${BASE}/me`, { headers })).json()) as { disclaimerAcceptedAt: number | null };
+		expect(before.disclaimerAcceptedAt).toBeNull();
+
+		expect((await worker.fetch(`${BASE}/user/acceptDisclaimer`, { headers })).status).toBe(405);
+		expect((await worker.fetch(`${BASE}/user/acceptDisclaimer`, { method: 'POST', headers })).status).toBe(200);
+		const after = (await (await worker.fetch(`${BASE}/me`, { headers })).json()) as { disclaimerAcceptedAt: number | null };
+		expect(after.disclaimerAcceptedAt).toBeGreaterThan(0);
+	});
+
 	it('notifies connected sockets', async () => {
 		const token = await createAccount('socketuser');
 		const upgrade = await worker.fetch(`${BASE}/socket?auth_token=${encodeURIComponent(token)}`, {

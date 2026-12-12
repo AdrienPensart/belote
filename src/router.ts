@@ -1,6 +1,7 @@
 import type { MyDurableObject } from './durable';
 import { User } from './db/schema.types';
 import { QueueError } from './services/QueueService';
+import { SwapPartnerError } from './services/GameService';
 
 const success = {
 	status: 200,
@@ -46,6 +47,13 @@ export async function handleRequest(request: Request, stub: MyDurableObject): Pr
 		case '/me': {
 			return new Response(JSON.stringify(user));
 		}
+		case '/user/acceptDisclaimer': {
+			if (request.method !== 'POST') {
+				return new Response(JSON.stringify({ message: 'method not allowed' }), { status: 405 });
+			}
+			await stub.acceptDisclaimer(user.id);
+			return new Response(JSON.stringify({ message: 'disclaimer accepted' }), success);
+		}
 		case '/passwordChange': {
 			return await stub.passwordChange(request, user.pseudo, false);
 		}
@@ -84,6 +92,20 @@ export async function handleRequest(request: Request, stub: MyDurableObject): Pr
 			await stub.finish(parseInt(url.searchParams.get('tableId')!!), winningTeam, user.pseudo);
 			await stub.notifyAll(`table finished`);
 			return new Response('ok', { status: 200 });
+		}
+		case '/table/swapPartner': {
+			const tableId = parseInt(url.searchParams.get('tableId') ?? '');
+			if (request.method !== 'POST' || Number.isNaN(tableId)) {
+				return new Response(JSON.stringify({ message: 'invalid request' }), { status: 400 });
+			}
+			try {
+				const partner = await stub.swapPartner(tableId, user);
+				await stub.notifyAll(`user ${user.pseudo} changed partner`);
+				return new Response(JSON.stringify({ partner }), success);
+			} catch (e) {
+				if (!(e instanceof SwapPartnerError)) throw e;
+				return new Response(JSON.stringify({ message: e.message }), { status: 400 });
+			}
 		}
 		case '/table/info': {
 			const tableIdParam = url.searchParams.get('tableId');
@@ -207,6 +229,20 @@ export async function handleRequest(request: Request, stub: MyDurableObject): Pr
 			await stub.notifyAll(`vote cast for ${body.pseudo}`);
 			return new Response(JSON.stringify(await stub.getQueues()), success);
 		}
+		case '/admin/queues/empty': {
+			const gameModeId = parseInt(url.searchParams.get('gameModeId') ?? '');
+			if (Number.isNaN(gameModeId)) {
+				return new Response(JSON.stringify({ message: 'invalid gameModeId' }), { status: 400 });
+			}
+			try {
+				const playersRemoved = await stub.adminEmptyQueue(gameModeId);
+				await stub.notifyAll('queue emptied');
+				return new Response(JSON.stringify({ playersRemoved }), success);
+			} catch (e) {
+				if (!(e instanceof QueueError)) throw e;
+				return new Response(JSON.stringify({ message: e.message }), { status: 400 });
+			}
+		}
 		case '/admin/queues/distribute': {
 			const gameModeId = parseInt(url.searchParams.get('gameModeId') ?? '');
 			if (Number.isNaN(gameModeId)) {
@@ -274,6 +310,15 @@ export async function handleRequest(request: Request, stub: MyDurableObject): Pr
 			const response = await stub.adminCreateRandomUser();
 			await stub.notifyAll('random user created');
 			return response;
+		}
+		case '/admin/users/logoutAll': {
+			if (request.method !== 'POST') {
+				return new Response(JSON.stringify({ message: 'method not allowed' }), { status: 405 });
+			}
+			// everyone but the admin who asked
+			const loggedOut = await stub.adminLogoutEveryoneExcept(user.pseudo);
+			await stub.notifyAll('everyone logged out');
+			return new Response(JSON.stringify({ loggedOut }), success);
 		}
 		case '/admin/users/update': {
 			const userIdParam = url.searchParams.get('userId');
