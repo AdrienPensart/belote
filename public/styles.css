@@ -673,8 +673,23 @@ a:hover {
 }
 
 /* Game mode queues: one line per queue */
+/* same width and side padding as #tables and .button_container */
 .queues {
-	margin-bottom: 8px;
+	max-width: 1200px;
+	margin: 12px auto;
+	padding: 0 10px;
+}
+
+@media (max-width: 768px) {
+	.queues {
+		padding: 0 6px;
+	}
+}
+
+@media (max-width: 480px) {
+	.queues {
+		padding: 0 4px;
+	}
 }
 
 .queue_row {
