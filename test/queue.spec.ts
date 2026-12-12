@@ -1,0 +1,197 @@
+import { runInDurableObject } from 'cloudflare:test';
+import { env, exports } from 'cloudflare:workers';
+import { describe, it, expect } from 'vitest';
+import type { QueueState } from '../src/services/QueueService';
+import type { FullTable } from '../src/db/schema.types';
+import type { MyDurableObject } from '../src/durable';
+
+const worker = (exports as any).default as { fetch: (input: string, init?: RequestInit) => Promise<Response> };
+const BASE = 'http://example.com';
+const stub = env.MY_DURABLE_OBJECT.getByName('belote');
+
+async function createAccount(pseudo: string): Promise<string> {
+	const response = await worker.fetch(`${BASE}/createAccount`, {
+		method: 'POST',
+		body: JSON.stringify({ pseudo, password: 'secret-password', email: `${pseudo}@example.com` }),
+	});
+	expect(response.status).toBe(200);
+	return await response.text();
+}
+
+async function post(path: string, token: string, body: unknown): Promise<Response> {
+	return await worker.fetch(BASE + path, { method: 'POST', body: JSON.stringify(body), headers: { Authorization: token } });
+}
+
+async function queues(token: string): Promise<{ [name: string]: QueueState }> {
+	const response = await worker.fetch(`${BASE}/queues`, { headers: { Authorization: token } });
+	expect(response.status).toBe(200);
+	const states = (await response.json()) as QueueState[];
+	return Object.fromEntries(states.map((state) => [state.name, state]));
+}
+
+async function playingTables(token: string): Promise<FullTable[]> {
+	const response = await worker.fetch(`${BASE}/tables`, { headers: { Authorization: token } });
+	return ((await response.json()) as FullTable[]).filter((fullTable) => !fullTable.table.panama);
+}
+
+describe('Game mode queues', () => {
+	it('has one queue per game mode and a player waits in one at most', async () => {
+		const token = await createAccount('queuesolo');
+		let state = await queues(token);
+		expect(Object.keys(state).sort()).toEqual(['Belote', 'Coinche']);
+		expect(state.Belote.tableSize).toBe(4);
+
+		expect((await post('/queue/join', token, { gameModeId: state.Belote.gameModeId })).status).toBe(200);
+		expect((await post('/queue/join', token, { gameModeId: state.Coinche.gameModeId })).status).toBe(200);
+		state = await queues(token);
+		expect(state.Belote.players).toEqual([]);
+		expect(state.Coinche.players).toEqual([{ pseudo: 'queuesolo', vote: null }]);
+
+		// no vote while the queue cannot fill two tables
+		expect((await post('/queue/vote', token, { vote: 'start' })).status).toBe(400);
+		// a game mode without queue is refused: Tarot (id 4 in the seed data), or an unknown one
+		expect((await post('/queue/join', token, { gameModeId: 4 })).status).toBe(400);
+		expect((await post('/queue/join', token, { gameModeId: 999 })).status).toBe(400);
+
+		expect((await post('/queue/join', token, { gameModeId: null })).status).toBe(200);
+		expect((await queues(token)).Coinche.players).toEqual([]);
+	});
+
+	it('votes at two complete tables, waits for one more table, then distributes on a majority', async () => {
+		const tokens: string[] = [];
+		for (let index = 0; index < 13; index++) {
+			tokens.push(await createAccount(`queueplayer${index}`));
+		}
+		const beloteId = (await queues(tokens[0])).Belote.gameModeId;
+
+		// 7 players: not enough for two tables
+		for (const token of tokens.slice(0, 7)) {
+			await post('/queue/join', token, { gameModeId: beloteId });
+		}
+		expect((await queues(tokens[0])).Belote.voteOpen).toBe(false);
+
+		// the 8th player opens the vote
+		await post('/queue/join', tokens[7], { gameModeId: beloteId });
+		let belote = (await queues(tokens[0])).Belote;
+		expect(belote.completeTables).toBe(2);
+		expect(belote.voteOpen).toBe(true);
+
+		// half of the players want to wait: the vote closes until a third table can be filled
+		for (const token of tokens.slice(0, 3)) {
+			await post('/queue/vote', token, { vote: 'wait' });
+		}
+		expect((await queues(tokens[0])).Belote.waitVotes).toBe(3);
+		await post('/queue/vote', tokens[3], { vote: 'wait' });
+		belote = (await queues(tokens[0])).Belote;
+		expect(belote.voteOpen).toBe(false);
+		expect(belote.minTables).toBe(3);
+		expect(belote.waitVotes).toBe(0);
+		expect(await playingTables(tokens[0])).toEqual([]);
+
+		for (const token of tokens.slice(8, 11)) {
+			await post('/queue/join', token, { gameModeId: beloteId });
+		}
+		expect((await queues(tokens[0])).Belote.voteOpen).toBe(false);
+		// 13 players: three complete tables and one player too many
+		await post('/queue/join', tokens[11], { gameModeId: beloteId });
+		await post('/queue/join', tokens[12], { gameModeId: beloteId });
+		belote = (await queues(tokens[0])).Belote;
+		expect(belote.voteOpen).toBe(true);
+		expect(belote.completeTables).toBe(3);
+
+		// 6 of 13 is not a majority, the 7th vote is
+		for (const token of tokens.slice(0, 6)) {
+			await post('/queue/vote', token, { vote: 'start' });
+		}
+		expect(await playingTables(tokens[0])).toEqual([]);
+		await post('/queue/vote', tokens[6], { vote: 'start' });
+
+		const tables = await playingTables(tokens[0]);
+		expect(tables.length).toBe(3);
+		for (const fullTable of tables) {
+			expect(fullTable.table.name).toMatch(/^Table \d+ \(Belote\)$/);
+			expect(fullTable.teams.map((team) => team.users.length)).toEqual([2, 2]);
+		}
+		// the last arrival is still waiting, and the next vote needs two tables again
+		belote = (await queues(tokens[0])).Belote;
+		expect(belote.players).toEqual([{ pseudo: 'queueplayer12', vote: null }]);
+		expect(belote.minTables).toBe(2);
+	});
+
+	it('lets an admin move a player to a queue', async () => {
+		const admin = await createAccount('queueadmin');
+		await runInDurableObject(stub, async (_instance: MyDurableObject, state) => {
+			state.storage.sql.exec("UPDATE users SET admin = 1 WHERE pseudo = 'queueadmin'");
+		});
+		const player = await createAccount('queuemoved');
+		const coincheId = (await queues(admin)).Coinche.gameModeId;
+
+		expect((await post('/admin/users/queue', player, { pseudo: 'queuemoved', gameModeId: coincheId })).status).toBe(403);
+		expect((await post('/admin/users/queue', admin, { pseudo: 'queuemoved', gameModeId: coincheId })).status).toBe(200);
+		expect((await queues(admin)).Coinche.players.map((queued) => queued.pseudo)).toContain('queuemoved');
+
+		expect((await post('/admin/users/queue', admin, { pseudo: 'nobody', gameModeId: coincheId })).status).toBe(400);
+		expect((await post('/admin/users/queue', admin, { pseudo: 'queuemoved', gameModeId: null })).status).toBe(200);
+		expect((await queues(admin)).Coinche.players.map((queued) => queued.pseudo)).not.toContain('queuemoved');
+	});
+
+	it('lets an admin force the distribution of a queue', async () => {
+		const admin = await createAccount('queueforcer');
+		await runInDurableObject(stub, async (_instance: MyDurableObject, state) => {
+			state.storage.sql.exec("UPDATE users SET admin = 1 WHERE pseudo = 'queueforcer'");
+		});
+		const coincheId = (await queues(admin)).Coinche.gameModeId;
+		const before = (await playingTables(admin)).length;
+
+		// 3 players: no complete table to distribute
+		for (let index = 0; index < 5; index++) {
+			const token = await createAccount(`queueforced${index}`);
+			if (index === 3) {
+				expect((await post(`/admin/queues/distribute?gameModeId=${coincheId}`, admin, {})).status).toBe(400);
+				expect((await post(`/admin/queues/distribute?gameModeId=${coincheId}`, token, {})).status).toBe(403);
+			}
+			await post('/queue/join', token, { gameModeId: coincheId });
+		}
+
+		// 5 players: one table without any vote, the last arrival keeps waiting
+		const response = await post(`/admin/queues/distribute?gameModeId=${coincheId}`, admin, {});
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual({ tablesCreated: 1 });
+		const tables = await playingTables(admin);
+		expect(tables.length).toBe(before + 1);
+		expect(tables.some((fullTable) => /\(Coinche\)$/.test(fullTable.table.name))).toBe(true);
+		expect((await queues(admin)).Coinche.players).toEqual([{ pseudo: 'queueforced4', vote: null }]);
+	});
+
+	it('lets an admin vote for a player', async () => {
+		const admin = await createAccount('queuevoter');
+		await runInDurableObject(stub, async (_instance: MyDurableObject, state) => {
+			state.storage.sql.exec("UPDATE users SET admin = 1 WHERE pseudo = 'queuevoter'");
+		});
+		const coincheId = (await queues(admin)).Coinche.gameModeId;
+		const tokens: string[] = [];
+		for (let index = 0; index < 8; index++) {
+			tokens.push(await createAccount(`queuevoted${index}`));
+			await post('/admin/users/queue', admin, { pseudo: `queuevoted${index}`, gameModeId: coincheId });
+		}
+		// the queue may already hold a player left by another test: only the vote state matters here
+		let coinche = (await queues(admin)).Coinche;
+		expect(coinche.voteOpen).toBe(true);
+
+		expect((await post('/admin/users/vote', tokens[0], { pseudo: 'queuevoted0', vote: 'start' })).status).toBe(403);
+		expect((await post('/admin/users/vote', admin, { pseudo: 'queuevoted0', vote: 'maybe' })).status).toBe(400);
+		// the admin is in no queue: no vote is open for them
+		expect((await post('/admin/users/vote', admin, { pseudo: 'queuevoter', vote: 'start' })).status).toBe(400);
+
+		expect((await post('/admin/users/vote', admin, { pseudo: 'queuevoted0', vote: 'wait' })).status).toBe(200);
+		coinche = (await queues(admin)).Coinche;
+		expect(coinche.players.find((player) => player.pseudo === 'queuevoted0')?.vote).toBe('wait');
+
+		// a majority of votes cast by the admin distributes the tables
+		const before = (await playingTables(admin)).length;
+		for (let index = 0; index < 8; index++) {
+			await post('/admin/users/vote', admin, { pseudo: `queuevoted${index}`, vote: 'start' });
+		}
+		expect((await playingTables(admin)).length).toBe(before + 2);
+	});
+});

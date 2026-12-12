@@ -42,6 +42,43 @@ angular.module('meltdownApp', [])
     vm.pseudosSelected = [];
     vm.tables = [];
     vm.tablesLoaded = false;
+    vm.queues = [];
+    vm.myQueue = null;
+    vm.myVote = null;
+
+    // One queue per game mode; a queue votes once it can fill enough complete tables.
+    vm.setQueues = function (queues) {
+      vm.queues = queues;
+      vm.myQueue = queues.find((queue) => queue.players.some((player) => player.pseudo === vm.user.pseudo)) || null;
+      const me = vm.myQueue && vm.myQueue.players.find((player) => player.pseudo === vm.user.pseudo);
+      vm.myVote = me ? me.vote : null;
+    };
+    vm.refreshQueues = function () {
+      return $http.get('/queues').then((resp) => vm.setQueues(resp.data));
+    };
+    vm.joinQueue = function (gameModeId) {
+      $http.post('/queue/join', { gameModeId }).then((resp) => {
+        vm.setQueues(resp.data);
+        vm.refreshTables();
+      });
+    };
+    vm.voteQueue = function (vote) {
+      $http.post('/queue/vote', { vote }).then((resp) => {
+        vm.setQueues(resp.data);
+        vm.refreshTables();
+      }, () => vm.refreshTables());
+    };
+    vm.queueName = function (gameModeId) {
+      const queue = vm.queues.find((elem) => elem.gameModeId === gameModeId);
+      return queue ? queue.name : '-';
+    };
+    // votes needed: more than half to start, half to wait
+    vm.startMajority = function (queue) {
+      return Math.floor(queue.players.length / 2) + 1;
+    };
+    vm.waitMajority = function (queue) {
+      return Math.ceil(queue.players.length / 2);
+    };
 
     vm.quit = function () {
       $http.get('/user/quit').then(() => {
@@ -78,6 +115,7 @@ angular.module('meltdownApp', [])
     }
 
     vm.refreshTables = function () {
+      vm.refreshQueues();
       return $http.get('/tables').then((resp) => {
         const tablesData = resp.data;
         let newOnTable = false;

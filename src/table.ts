@@ -4,7 +4,10 @@ import { shuffleArray } from './helpers';
 export const TEAMS = ['red', 'black', 'orange', 'blue', 'green'];
 
 export async function generateFullTables(tables: FullTable[], gameModes: GameMode[]) {
-	let readyUsers = tables.find((tableWithUsers) => tableWithUsers.table.panama)!!.teams[0].users.filter((user) => user.ready);
+	// players waiting in the queue of a game mode are seated by their queue, not by this global distribution
+	let readyUsers = tables
+		.find((tableWithUsers) => tableWithUsers.table.panama)!!
+		.teams[0].users.filter((user) => user.ready && user.queueGameModeId == null);
 	let users = shuffleArray(readyUsers);
 	// Index 0 for 4,Index 1 for 5,Index 2 for 6,Index 3 for 7,
 	let maxAllocationPossible = [

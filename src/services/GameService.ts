@@ -28,8 +28,21 @@ export class GameService {
 	public async addUserToTable(user: User, tableId: number) {
 		await this.addUserToTableWithTeamName(user, tableId, TEAMS[0], false);
 	}
+	// A player who leaves the Panama (seated on a table, or gone) no longer waits in a queue.
+	private async leaveQueue(userId: number) {
+		await this.db.update(users).set({ queueGameModeId: null, queueJoinedAt: null, queueVote: null }).where(eq(users.id, userId));
+	}
+	public async nextTableName(gameModeName: string): Promise<string> {
+		const usedTableNames = (await this.getTables()).map((fullTable) => fullTable.table.name);
+		let nextTableAvailable = 1;
+		while (usedTableNames.some((tableName) => tableName.startsWith(`Table ${nextTableAvailable} `))) {
+			nextTableAvailable++;
+		}
+		return `Table ${nextTableAvailable} (${gameModeName})`;
+	}
 	public async quit(userId: number | undefined) {
 		if (userId) {
+			await this.leaveQueue(userId);
 			await this.db
 				.delete(tablesUsers)
 				.where(and(eq(tablesUsers.tableId, (await this.getPanamaTable()).table.id), eq(tablesUsers.userId, userId)));
@@ -117,6 +130,7 @@ export class GameService {
 					.delete(tablesUsers)
 					.where(and(eq(tablesUsers.tableId, (await this.getPanamaTable()).table.id), eq(tablesUsers.userId, user.id)));
 				await this.addUserToTableWithTeamName(user, newTable!!.id, team.name, true);
+				await this.leaveQueue(user.id);
 			}
 		}
 		return newTable;
@@ -244,7 +258,7 @@ export class GameService {
 		const gameModes = await this.getGameModes();
 		await generateFullTables(tablesCopy, gameModes);
 		const panama = tablesCopy.find((ft) => ft.table.panama);
-		const remainingPanamaUsers = panama ? panama.teams[0].users.filter((u) => u.ready) : [];
+		const remainingPanamaUsers = panama ? panama.teams[0].users.filter((u) => u.ready && u.queueGameModeId == null) : [];
 		return { newTables: tablesCopy.filter((ft) => ft.table.id === -1), remainingPanamaUsers };
 	}
 

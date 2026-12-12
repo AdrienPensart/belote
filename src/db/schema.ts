@@ -19,6 +19,12 @@ export const users = sqliteTable('users', {
 	tokenValidity: integer('tokenValidity'),
 	// Timestamp (ms) of the last login or authenticated request; null if the user never connected.
 	lastConnection: integer('lastConnection'),
+
+	// Queue of the game mode the player is waiting in (one at most), when they joined it,
+	// and their answer ('start' or 'wait') to the vote currently open on that queue.
+	queueGameModeId: integer('queueGameModeId').references((): AnySQLiteColumn => gameModes.id, { onDelete: 'set null' }),
+	queueJoinedAt: integer('queueJoinedAt'),
+	queueVote: text('queueVote'),
 });
 
 // ======================================================================
@@ -28,6 +34,9 @@ export const gameModes = sqliteTable('gamesModes', {
 	id: integer('id').primaryKey({ autoIncrement: true }),
 
 	name: text('name').notNull(),
+	// Complete tables its queue must be able to fill before a start/wait vote is proposed.
+	// Raised each time "wait" wins, back to 2 once tables are distributed.
+	queueMinTables: integer('queueMinTables').notNull().default(2),
 });
 
 // ======================================================================

@@ -34,6 +34,40 @@
 			</div>
 		</div>
 
+		<div class="queues" ng-if="ctrl.tablesLoaded && !ctrl.onTable && ctrl.queues.length">
+			<div class="queue_row" ng-repeat="queue in ctrl.queues" ng-class="{'queue_row--mine': queue === ctrl.myQueue}">
+				<span class="queue_row__title">File {{queue.name}}</span>
+				<span class="queue_row__count" title="Joueurs dans la file / joueurs nécessaires pour proposer le vote"
+					>{{queue.players.length}}/{{queue.minTables * queue.tableSize}}</span
+				>
+				<span class="queue_row__players">
+					<span ng-repeat="player in queue.players" ng-class="{'username_cell': player.pseudo == ctrl.user.pseudo}"
+						>{{player.pseudo}}{{player.vote === 'start' ? ' ▶' : player.vote === 'wait' ? ' ⏸' : ''}}{{$last ? '' : ', '}}</span
+					>
+				</span>
+				<span class="queue_row__actions" ng-if="queue === ctrl.myQueue && queue.voteOpen">
+					<button
+						ng-class="{'secondary_background': ctrl.myVote !== 'start'}"
+						ng-click="ctrl.voteQueue('start')"
+						title="Distribuer les {{queue.completeTables}} tables complètes maintenant"
+					>
+						▶ Commencer {{queue.startVotes}}/{{ctrl.startMajority(queue)}}
+					</button>
+					<button
+						ng-class="{'secondary_background': ctrl.myVote !== 'wait'}"
+						ng-click="ctrl.voteQueue('wait')"
+						title="Attendre de pouvoir remplir une table de plus"
+					>
+						⏸ Attendre {{queue.waitVotes}}/{{ctrl.waitMajority(queue)}}
+					</button>
+				</span>
+				<span class="queue_row__actions">
+					<button class="secondary_background" ng-if="queue !== ctrl.myQueue" ng-click="ctrl.joinQueue(queue.gameModeId)">Rejoindre</button>
+					<button ng-if="queue === ctrl.myQueue" ng-click="ctrl.joinQueue(null)" title="Quitter la file">✖</button>
+				</span>
+			</div>
+		</div>
+
 		<div id="tables">
 			<div ng-repeat="table in ctrl.tables">
 				<div class="table_ready_status" style="display: flex; align-items: center; justify-content: space-between">
@@ -56,6 +90,7 @@
 							<th>Tarot</th>
 							<th>Deux tables</th>
 							<th>Prêt</th>
+							<th>File</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -73,6 +108,7 @@
 							<td ng-if="table.panama">{{user.canPlayTarot ? '✅' : '❌'}}</td>
 							<td ng-if="table.panama">{{user.canPlayTwoTables ? '✅' : '❌'}}</td>
 							<td ng-if="table.panama">{{user.ready ? '✅' : '❌'}}</td>
+							<td ng-if="table.panama">{{ctrl.queueName(user.queueGameModeId)}}</td>
 							<td ng-if="!table.panama && table.inThatTable">
 								<button ng-click="ctrl.finish(table.id,user.team)">
 									Equipe <span ng-style="{ color: user.team }">{{user.team}}</span> gagnante!

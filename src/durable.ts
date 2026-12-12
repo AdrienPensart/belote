@@ -4,6 +4,7 @@ import { drizzle, type DrizzleSqliteDODatabase } from 'drizzle-orm/durable-sqlit
 import { GameService } from './services/GameService';
 import { UserService } from './services/UserService';
 import { DbAdminService } from './services/DbAdminService';
+import { QUEUE_TABLE_SIZES, QueueError, QueueService, QueueVote } from './services/QueueService';
 import { migrate } from 'drizzle-orm/durable-sqlite/migrator';
 import migrations from '../drizzle/migrations';
 import * as schema from './db/schema';
@@ -16,6 +17,7 @@ export class MyDurableObject extends DurableObject<Env> {
 	gameService: GameService;
 	userService: UserService;
 	dbAdminService: DbAdminService;
+	queueService: QueueService;
 	constructor(ctx: DurableObjectState, env: Env) {
 		super(ctx, env);
 		this.storage = ctx.storage;
@@ -23,6 +25,7 @@ export class MyDurableObject extends DurableObject<Env> {
 		this.gameService = new GameService(this.db);
 		this.userService = new UserService(this.db);
 		this.dbAdminService = new DbAdminService(this.storage);
+		this.queueService = new QueueService(this.db, this.gameService);
 		ctx.blockConcurrencyWhile(async () => {
 			await this._migrate();
 			// hourly cleanup of users whose session expired
@@ -58,10 +61,52 @@ export class MyDurableObject extends DurableObject<Env> {
 	async adminCreateRandomUser() {
 		const user = await this.userService.adminCreateRandomUser();
 		await this.gameService.addUserToTable(user, (await this.gameService.getPanamaTable()).table.id);
-		return new Response(
-			JSON.stringify({ pseudo: user.pseudo, canPlayTarot: user.canPlayTarot, canPlayTwoTables: user.canPlayTwoTables }),
-			{ status: 200 },
-		);
+		// waits in the queue of a random game mode
+		const queueModes = (await this.gameService.getGameModes()).filter((gameMode) => gameMode.name in QUEUE_TABLE_SIZES);
+		const queue = queueModes[Math.floor(Math.random() * queueModes.length)];
+		await this.queueService.join(user, queue.id);
+		await this.queueService.evaluate();
+		return new Response(JSON.stringify({ pseudo: user.pseudo, queue: queue.name }), { status: 200 });
+	}
+
+	async getQueues() {
+		return await this.queueService.getQueues();
+	}
+	// Each of these returns true when the change made a queue distribute its tables.
+	async joinQueue(user: User, gameModeId: number | null): Promise<boolean> {
+		await this.queueService.join(user, gameModeId);
+		return await this.queueService.evaluate();
+	}
+	async voteQueue(user: User, vote: QueueVote): Promise<boolean> {
+		await this.queueService.vote(user, vote);
+		return await this.queueService.evaluate();
+	}
+	// Moves a Panama player to the queue of a game mode, or out of any queue with null.
+	async adminSetUserQueue(pseudo: string, gameModeId: number | null): Promise<boolean> {
+		const panamaUsers = (await this.gameService.getPanamaTable()).teams[0].users;
+		const user = panamaUsers.find((panamaUser) => panamaUser.pseudo === pseudo);
+		if (!user) {
+			throw new QueueError('only players waiting in the panama can join a queue');
+		}
+		await this.queueService.join(user, gameModeId);
+		return await this.queueService.evaluate();
+	}
+	// Casts the vote of a queued player in their place.
+	async adminVoteForUser(pseudo: string, vote: QueueVote): Promise<boolean> {
+		const panamaUsers = (await this.gameService.getPanamaTable()).teams[0].users;
+		const user = panamaUsers.find((panamaUser) => panamaUser.pseudo === pseudo);
+		if (!user) {
+			throw new QueueError('no vote is open for this player');
+		}
+		await this.queueService.vote(user, vote);
+		return await this.queueService.evaluate();
+	}
+	async adminDistributeQueue(gameModeId: number): Promise<number> {
+		return await this.queueService.forceDistribute(gameModeId);
+	}
+	async adminVoteForTestUsers(vote: QueueVote): Promise<boolean> {
+		await this.queueService.voteForTestUsers(vote);
+		return await this.queueService.evaluate();
 	}
 
 	async adminUpdateUser(request: Request, userId: number) {
@@ -69,7 +114,9 @@ export class MyDurableObject extends DurableObject<Env> {
 	}
 
 	async adminDeleteUser(userId: number) {
-		return await this.userService.adminDeleteUser(userId);
+		const response = await this.userService.adminDeleteUser(userId);
+		await this.queueService.evaluate();
+		return response;
 	}
 
 	async adminGenerateToken(userId: number) {
@@ -127,11 +174,13 @@ export class MyDurableObject extends DurableObject<Env> {
 		return await this.gameService.getGameModes();
 	}
 	async createManualTable(pseudos: string[], gameMode: GameMode) {
-		return await this.gameService.createManualTable(pseudos, gameMode);
+		await this.gameService.createManualTable(pseudos, gameMode);
+		await this.queueService.evaluate();
 	}
 	async quit(pseudo: string) {
 		const userId = await this.userService.quit(pseudo);
-		return await this.gameService.quit(userId);
+		await this.gameService.quit(userId);
+		await this.queueService.evaluate();
 	}
 	async finish(tableId: number, winningTeam: string, pseudo: string | undefined) {
 		return await this.gameService.finish(tableId, winningTeam, pseudo);
@@ -182,6 +231,9 @@ export class MyDurableObject extends DurableObject<Env> {
 		switch (event.id) {
 			case 'repeatTimer1Hour':
 				await this.gameService.removeDisconnectedUsers();
+				if (await this.queueService.evaluate()) {
+					await this.notifyAll('queue tables distributed');
+				}
 				break;
 		}
 	}

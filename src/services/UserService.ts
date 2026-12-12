@@ -283,7 +283,8 @@ export class UserService {
 		return new Response(JSON.stringify({ message: 'user created' }), { status: 200 });
 	}
 
-	// Local testing only (the route is refused in production): a ready player with random options.
+	// Local testing only (the route is refused in production): a ready player with random options,
+	// which the caller then puts in the queue of a random game mode.
 	// The password is "test", so the account can also be used to log in.
 	async adminCreateRandomUser(): Promise<User> {
 		const pseudo = `test_${uuidv4().slice(0, 6)}`;

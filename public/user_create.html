@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Créer un utilisateur</title>
+		<script src="/local_title.js"></script>
+		<link rel="stylesheet" href="/styles.css" />
+		<link rel="icon" type="image/png" href="/favicon.png" />
+		<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+		<script src="index_backend.js"></script>
+	</head>
+
+	<body class="backend" ng-app="meltdownAdmin" ng-controller="AdminCtrl as vm">
+		<div class="admin-users">
+			<div class="admin-users__header">
+				<h2>Créer un utilisateur</h2>
+				<p>Ajouter un compte (admin requis).</p>
+			</div>
+
+			<div class="admin-card">
+				<div class="admin-form-grid">
+					<label class="full-width">Pseudo<input type="text" ng-model="vm.newUser.pseudo" placeholder="Pseudo" /></label>
+					<label class="full-width">Email<input type="email" ng-model="vm.newUser.email" placeholder="Email" /></label>
+					<label>Mot de passe<input type="password" ng-model="vm.newUser.password" placeholder="Mot de passe" /></label>
+					<label class="checkbox-inline"><input type="checkbox" ng-model="vm.newUser.admin" /> Admin</label>
+					<label class="checkbox-inline"><input type="checkbox" ng-model="vm.newUser.ready" /> Prêt</label>
+					<label class="checkbox-inline"><input type="checkbox" ng-model="vm.newUser.canPlayTarot" /> Tarot</label>
+					<label class="checkbox-inline"><input type="checkbox" ng-model="vm.newUser.canPlayTwoTables" /> Deux tables</label>
+				</div>
+				<button class="secondary_background" type="button" ng-click="vm.createUser()">Créer</button>
+				<p class="create-error" ng-if="vm.createError">{{vm.createError}}</p>
+			</div>
+		</div>
+		<a href="/users.html">← Retour aux utilisateurs</a>
+		<br />
+
+		<style>
+			.admin-users {
+				margin: 0;
+				padding: 12px;
+				background: var(--surface-dark, #0f172a);
+				border: 1px solid var(--border-color, #2a3b4d);
+				border-radius: 8px;
+				width: 100%;
+				max-width: 520px;
+			}
+			.admin-users__header h2 {
+				margin: 0 0 4px 0;
+			}
+			.admin-users__header p {
+				margin: 0 0 12px 0;
+				color: var(--text-secondary, #cbd5e1);
+			}
+			.admin-card {
+				background: var(--card-surface, #0b1220);
+				padding: 12px;
+				border-radius: 8px;
+				border: 1px solid var(--border-color, #2a3b4d);
+				margin-bottom: 12px;
+			}
+			.admin-form-grid {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+				gap: 8px;
+				margin-bottom: 10px;
+			}
+			.admin-form-grid label {
+				display: flex;
+				flex-direction: column;
+				gap: 4px;
+				font-size: 12px;
+			}
+			.admin-form-grid .full-width {
+				grid-column: 1 / -1;
+			}
+			.checkbox-inline {
+				align-items: center;
+				flex-direction: row !important;
+				gap: 6px;
+			}
+			.create-error {
+				margin: 8px 0 0 0;
+				color: var(--poker-red-light, #f87171);
+			}
+		</style>
+	</body>
+</html>

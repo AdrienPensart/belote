@@ -45,6 +45,9 @@ function basicUser(name: string): User {
 		token: null,
 		tokenValidity: null,
 		lastConnection: null,
+		queueGameModeId: null,
+		queueJoinedAt: null,
+		queueVote: null,
 		email: '',
 	};
 }

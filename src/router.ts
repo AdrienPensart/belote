@@ -1,5 +1,6 @@
 import type { MyDurableObject } from './durable';
 import { User } from './db/schema.types';
+import { QueueError } from './services/QueueService';
 
 const success = {
 	status: 200,
@@ -144,6 +145,94 @@ export async function handleRequest(request: Request, stub: MyDurableObject): Pr
 			await stub.updateTableSettings(tableId, body.pointsLimit, body.scoringMode);
 			await stub.notifyAll(`table ${tableId} settings updated`);
 			return new Response('ok', { status: 200 });
+		}
+		case '/queues': {
+			return new Response(JSON.stringify(await stub.getQueues()), success);
+		}
+		case '/queue/join': {
+			// gameModeId null leaves the current queue
+			const body: { gameModeId: number | null } = await request.json();
+			if (body.gameModeId !== null && !Number.isInteger(body.gameModeId)) {
+				return new Response(JSON.stringify({ message: 'invalid gameModeId' }), { status: 400 });
+			}
+			try {
+				await stub.joinQueue(user, body.gameModeId);
+			} catch (e) {
+				if (!(e instanceof QueueError)) throw e;
+				return new Response(JSON.stringify({ message: e.message }), { status: 400 });
+			}
+			await stub.notifyAll(`user ${user.pseudo} changed queue`);
+			return new Response(JSON.stringify(await stub.getQueues()), success);
+		}
+		case '/queue/vote': {
+			const body: { vote: string } = await request.json();
+			if (body.vote !== 'start' && body.vote !== 'wait') {
+				return new Response(JSON.stringify({ message: 'invalid vote' }), { status: 400 });
+			}
+			try {
+				await stub.voteQueue(user, body.vote);
+			} catch (e) {
+				if (!(e instanceof QueueError)) throw e;
+				return new Response(JSON.stringify({ message: e.message }), { status: 400 });
+			}
+			await stub.notifyAll(`user ${user.pseudo} voted`);
+			return new Response(JSON.stringify(await stub.getQueues()), success);
+		}
+		case '/admin/users/queue': {
+			// gameModeId null takes the player out of their queue
+			const body: { pseudo: string; gameModeId: number | null } = await request.json();
+			if (!body.pseudo || (body.gameModeId !== null && !Number.isInteger(body.gameModeId))) {
+				return new Response(JSON.stringify({ message: 'invalid pseudo or gameModeId' }), { status: 400 });
+			}
+			try {
+				await stub.adminSetUserQueue(body.pseudo, body.gameModeId);
+			} catch (e) {
+				if (!(e instanceof QueueError)) throw e;
+				return new Response(JSON.stringify({ message: e.message }), { status: 400 });
+			}
+			await stub.notifyAll(`user ${body.pseudo} moved to another queue`);
+			return new Response(JSON.stringify(await stub.getQueues()), success);
+		}
+		case '/admin/users/vote': {
+			const body: { pseudo: string; vote: string } = await request.json();
+			if (!body.pseudo || (body.vote !== 'start' && body.vote !== 'wait')) {
+				return new Response(JSON.stringify({ message: 'invalid pseudo or vote' }), { status: 400 });
+			}
+			try {
+				await stub.adminVoteForUser(body.pseudo, body.vote);
+			} catch (e) {
+				if (!(e instanceof QueueError)) throw e;
+				return new Response(JSON.stringify({ message: e.message }), { status: 400 });
+			}
+			await stub.notifyAll(`vote cast for ${body.pseudo}`);
+			return new Response(JSON.stringify(await stub.getQueues()), success);
+		}
+		case '/admin/queues/distribute': {
+			const gameModeId = parseInt(url.searchParams.get('gameModeId') ?? '');
+			if (Number.isNaN(gameModeId)) {
+				return new Response(JSON.stringify({ message: 'invalid gameModeId' }), { status: 400 });
+			}
+			try {
+				const tablesCreated = await stub.adminDistributeQueue(gameModeId);
+				await stub.notifyAll('queue tables distributed');
+				return new Response(JSON.stringify({ tablesCreated }), success);
+			} catch (e) {
+				if (!(e instanceof QueueError)) throw e;
+				return new Response(JSON.stringify({ message: e.message }), { status: 400 });
+			}
+		}
+		case '/admin/queues/testVote': {
+			// test helper: only exists on a local dev server
+			if (!isLocalHost(url.hostname)) {
+				return new Response('not found', { status: 404 });
+			}
+			const vote = url.searchParams.get('vote');
+			if (vote !== 'start' && vote !== 'wait') {
+				return new Response(JSON.stringify({ message: 'invalid vote' }), { status: 400 });
+			}
+			await stub.adminVoteForTestUsers(vote);
+			await stub.notifyAll('test users voted');
+			return new Response(JSON.stringify(await stub.getQueues()), success);
 		}
 		case '/gameModes': {
 			return new Response(JSON.stringify(await stub.getGameModes()), { status: 200 });

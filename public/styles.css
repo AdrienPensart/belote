@@ -671,3 +671,66 @@ a:hover {
 	margin-top: 6px;
 	margin-bottom: 6px;
 }
+
+/* Game mode queues: one line per queue */
+.queues {
+	margin-bottom: 8px;
+}
+
+.queue_row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
+	padding: 4px 8px;
+	margin-bottom: 4px;
+	font-size: 13px;
+	background: var(--card-surface);
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-sm);
+}
+
+.queue_row--mine {
+	border-color: var(--gold);
+}
+
+.queue_row__title {
+	font-weight: 600;
+	color: var(--gold);
+}
+
+.queue_row__count {
+	color: var(--text-primary);
+}
+
+.queue_row__players {
+	flex: 1;
+	min-width: 0;
+	font-size: 12px;
+	color: var(--text-secondary);
+	overflow-wrap: anywhere;
+}
+
+.queue_row__actions {
+	display: flex;
+	gap: 4px;
+}
+
+.queue_row button {
+	flex: none;
+	padding: 3px 8px;
+	font-size: 11px;
+}
+
+/* Backend: vote cast by an admin for a queued player */
+.queue-vote-buttons span {
+	cursor: pointer;
+	padding: 0 3px;
+	opacity: 0.35;
+}
+
+.queue-vote-buttons span:hover,
+.queue-vote-buttons .queue-vote--cast {
+	opacity: 1;
+}
+

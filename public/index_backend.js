@@ -44,7 +44,44 @@ angular.module('meltdownAdmin', [])
       window.location.href = '/login';
     }
 
+    // queues of the game modes; an admin can move a Panama player to another queue
+    vm.queues = [];
+    vm.queueOf = function (user) {
+      return vm.queues.find((elem) => elem.gameModeId === user.queueGameModeId);
+    };
+    vm.voteOpenFor = function (user) {
+      const queue = vm.queueOf(user);
+      return !!queue && queue.voteOpen;
+    };
+    // 'start', 'wait' or null
+    vm.queueVote = function (user) {
+      const queue = vm.queueOf(user);
+      const player = queue && queue.players.find((elem) => elem.pseudo === user.pseudo);
+      return player ? player.vote : null;
+    };
+    // casts the vote of a queued player in their place
+    vm.voteForUser = function (user, vote) {
+      $http.post('/admin/users/vote', { pseudo: user.pseudo, vote })
+        .then(() => vm.refreshTables(), () => vm.refreshTables());
+    };
+    // forces the distribution of the complete tables of a queue, without waiting for its vote
+    vm.distributeQueue = function (queue) {
+      const tables = queue.completeTables + ' table' + (queue.completeTables > 1 ? 's' : '');
+      if (!window.confirm(`Distribuer ${tables} de ${queue.name} maintenant ?`)) {
+        return;
+      }
+      $http.post('/admin/queues/distribute?gameModeId=' + encodeURIComponent(queue.gameModeId))
+        .then(() => vm.refreshTables(), () => vm.refreshTables());
+    };
+    vm.setUserQueue = function (user) {
+      $http.post('/admin/users/queue', { pseudo: user.pseudo, gameModeId: user.queueGameModeId || null })
+        .then(() => vm.refreshTables(), () => vm.refreshTables());
+    };
+
     vm.refreshTables = function () {
+      $http.get('/queues').then((resp) => {
+        vm.queues = resp.data;
+      });
       return $http.get('/tables').then((resp) => {
         const tablesData = resp.data;
         vm.tables = tablesData.map((fullTable) => {
@@ -226,6 +263,13 @@ angular.module('meltdownAdmin', [])
       $http.post('/admin/users/createRandom').then(() => {
         vm.refreshTables();
         vm.loadUsers();
+      });
+    };
+
+    // local dev server only: every test user waiting in a queue answers its vote
+    vm.testUsersVote = function (vote) {
+      $http.post('/admin/queues/testVote?vote=' + vote).then(() => {
+        vm.refreshTables();
       });
     };
 

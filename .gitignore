@@ -171,3 +171,8 @@ users.json
 
 # Localflare generated files
 .localflare/
+
+# Database exports from the admin page: they contain user emails and password hashes
+backup/
+belote-backup-*
+belote-schema-*

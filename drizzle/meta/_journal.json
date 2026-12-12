@@ -92,6 +92,13 @@
       "when": 1797087975828,
       "tag": "0012_small_squadron_supreme",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1797089285563,
+      "tag": "0013_foamy_warlock",
+      "breakpoints": true
     }
   ]
 }

@@ -25,6 +25,24 @@
 			</div>
 			<div class="button_container_admin">
 				<button class="secondary_background" ng-click="vm.swapUsers()">Swap Users</button>
+				<button class="secondary_background" type="button" onclick="window.open('/admin_tables.html', '_blank')">Tables terminées</button>
+			</div>
+		</div>
+
+		<div class="admin-section">
+			<h3 class="admin-section__title">Files d'attente</h3>
+			<div class="button_container_admin">
+				<button
+					class="secondary_background"
+					type="button"
+					ng-repeat="queue in vm.queues track by queue.gameModeId"
+					ng-disabled="queue.completeTables === 0"
+					ng-click="vm.distributeQueue(queue)"
+					title="Distribuer tout de suite les tables complètes de cette file, sans vote"
+				>
+					Distribuer {{queue.name}} ({{queue.players.length}} joueur{{queue.players.length > 1 ? 's' : ''}}, {{queue.completeTables}}
+					table{{queue.completeTables > 1 ? 's' : ''}})
+				</button>
 			</div>
 		</div>
 
@@ -35,19 +53,22 @@
 				<button class="secondary_background" type="button" onclick="window.open('/user_create.html', '_blank')">Créer</button>
 				<button class="secondary_background" type="button" ng-if="vm.isLocal" ng-click="vm.createRandomUser()">Créer aléatoire</button>
 			</div>
+			<div class="button_container_admin" ng-if="vm.isLocal">
+				<button class="secondary_background" type="button" ng-click="vm.testUsersVote('start')">Test : voter commencer</button>
+				<button class="secondary_background" type="button" ng-click="vm.testUsersVote('wait')">Test : voter attendre</button>
+			</div>
 		</div>
 
 		<div class="admin-section">
 			<h3 class="admin-section__title">Autres</h3>
 			<div class="button_container_admin">
 				<button class="secondary_background" type="button" ng-click="vm.notifyAll()">Notifier tout le monde</button>
-				<button class="secondary_background" type="button" onclick="window.open('/admin_tables.html', '_blank')">Tables terminées</button>
 				<button class="secondary_background" type="button" onclick="window.open('/admin_db.html', '_blank')">Base de données</button>
 				<button class="secondary_background" type="button" onclick="window.open('/', '_blank')">Frontend</button>
 			</div>
 		</div>
 
-		<div id="tables" ng-if="vm.tablesLoaded" ng-repeat="table in vm.tables">
+		<div id="tables" ng-if="vm.tablesLoaded" ng-repeat="table in vm.tables track by table.id">
 			<div class="table_ready_status">
 				<div class="table_ready_status">{{table.name}} : ({{table.readyCount}} / {{table.users.length}} prêts)</div>
 				<button ng-click="vm.changeReadyState(table.id, true)">Prêt</button>
@@ -63,12 +84,13 @@
 						<th>Tarot</th>
 						<th>Deux tables</th>
 						<th>Prêt</th>
+						<th ng-if="table.panama">File</th>
 						<th ng-if="!table.panama">Fini</th>
 						<th ng-if="table.panama">Quitter</th>
 					</tr>
 				</thead>
 				<tbody>
-					<tr ng-repeat="user in table.users">
+					<tr ng-repeat="user in table.users track by user.id">
 						<td style="width: 30px">
 							<input
 								ng-click="vm.toggleUser(user.pseudo, $event.target.checked)"
@@ -84,6 +106,31 @@
 						<td ng-if="user.canPlayTwoTables" ng-click="vm.canPlayTwoTables(user.pseudo, false)" style="cursor: pointer">✅</td>
 						<td ng-if="!user.ready" ng-click="vm.ready(user.pseudo, true)" style="cursor: pointer">❌</td>
 						<td ng-if="user.ready" ng-click="vm.ready(user.pseudo, false)" style="cursor: pointer">✅</td>
+						<td ng-if="table.panama">
+							<select
+								class="queue-select"
+								ng-model="user.queueGameModeId"
+								ng-options="queue.gameModeId as queue.name for queue in vm.queues"
+								ng-change="vm.setUserQueue(user)"
+								title="File d'attente du joueur"
+							>
+								<option value="">-</option>
+							</select>
+							<span class="queue-vote-buttons" ng-if="vm.voteOpenFor(user)">
+								<span
+									ng-class="{'queue-vote--cast': vm.queueVote(user) === 'start'}"
+									ng-click="vm.voteForUser(user, 'start')"
+									title="Voter « commencer » pour {{user.pseudo}}"
+									>▶</span
+								>
+								<span
+									ng-class="{'queue-vote--cast': vm.queueVote(user) === 'wait'}"
+									ng-click="vm.voteForUser(user, 'wait')"
+									title="Voter « attendre » pour {{user.pseudo}}"
+									>⏸</span
+								>
+							</span>
+						</td>
 						<td ng-if="!table.panama" ng-click="vm.tableFinished(table.id,user.team)" style="cursor: pointer">🏁</td>
 						<td ng-if="table.panama" ng-click="vm.userQuit(user.pseudo)" style="cursor: pointer">🚮</td>
 					</tr>
