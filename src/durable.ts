@@ -55,6 +55,15 @@ export class MyDurableObject extends DurableObject<Env> {
 		return await this.userService.adminCreateUser(request);
 	}
 
+	async adminCreateRandomUser() {
+		const user = await this.userService.adminCreateRandomUser();
+		await this.gameService.addUserToTable(user, (await this.gameService.getPanamaTable()).table.id);
+		return new Response(
+			JSON.stringify({ pseudo: user.pseudo, canPlayTarot: user.canPlayTarot, canPlayTwoTables: user.canPlayTwoTables }),
+			{ status: 200 },
+		);
+	}
+
 	async adminUpdateUser(request: Request, userId: number) {
 		return await this.userService.adminUpdateUser(request, userId);
 	}

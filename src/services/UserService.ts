@@ -283,6 +283,27 @@ export class UserService {
 		return new Response(JSON.stringify({ message: 'user created' }), { status: 200 });
 	}
 
+	// Local testing only (the route is refused in production): a ready player with random options.
+	// The password is "test", so the account can also be used to log in.
+	async adminCreateRandomUser(): Promise<User> {
+		const pseudo = `test_${uuidv4().slice(0, 6)}`;
+		const [user] = await this.db
+			.insert(users)
+			.values({
+				pseudo,
+				email: `${pseudo}@test.local`,
+				password: await hash('test', saltRounds),
+				ready: true,
+				admin: false,
+				canPlayTarot: Math.random() < 0.5,
+				canPlayTwoTables: Math.random() < 0.5,
+				token: null,
+				tokenValidity: null,
+			})
+			.returning();
+		return user;
+	}
+
 	async adminUpdateUser(request: Request, userId: number) {
 		const body: {
 			pseudo?: string;

@@ -6,6 +6,8 @@
     var host = window.location.hostname;
     var isIp = /^\d+(\.\d+){3}$/.test(host) || host.indexOf(':') !== -1;
     var isLocal = isIp || host.indexOf('.') === -1 || /\.(local|localhost)$/.test(host);
+    // also read by the admin page to show its local-only test helpers
+    window.isLocalSite = isLocal;
     if (isLocal) {
         document.title = '[local] ' + document.title;
     }

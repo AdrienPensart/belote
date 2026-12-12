@@ -9,6 +9,14 @@ const success = {
 	},
 };
 
+// Same rule as public/local_title.js: production is always reached through a domain name, so an
+// IP address, a bare machine name or a .local/.localhost name is a dev server.
+function isLocalHost(hostname: string): boolean {
+	const host = hostname.replace(/^\[|\]$/g, '');
+	const isIp = /^\d+(\.\d+){3}$/.test(host) || host.includes(':');
+	return isIp || !host.includes('.') || /\.(local|localhost)$/.test(host);
+}
+
 // Runs inside the Durable Object: `stub` is the object itself, so every call
 // below is a local method call instead of a Worker -> Durable Object round-trip.
 export async function handleRequest(request: Request, stub: MyDurableObject): Promise<Response> {
@@ -168,6 +176,15 @@ export async function handleRequest(request: Request, stub: MyDurableObject): Pr
 		}
 		case '/admin/users/create': {
 			return await stub.adminCreateUser(request);
+		}
+		case '/admin/users/createRandom': {
+			// test helper: only exists on a local dev server
+			if (!isLocalHost(url.hostname)) {
+				return new Response('not found', { status: 404 });
+			}
+			const response = await stub.adminCreateRandomUser();
+			await stub.notifyAll('random user created');
+			return response;
 		}
 		case '/admin/users/update': {
 			const userIdParam = url.searchParams.get('userId');

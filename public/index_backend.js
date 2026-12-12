@@ -220,6 +220,15 @@ angular.module('meltdownAdmin', [])
       });
     };
 
+    // local dev server only: the route answers 404 in production
+    vm.isLocal = !!window.isLocalSite;
+    vm.createRandomUser = function () {
+      $http.post('/admin/users/createRandom').then(() => {
+        vm.refreshTables();
+        vm.loadUsers();
+      });
+    };
+
     vm.saveUser = function (user) {
       const payload = {
         pseudo: user.pseudo,

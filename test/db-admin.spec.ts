@@ -137,4 +137,20 @@ describe('Database admin', () => {
 		expect(brokenSql.status).toBe(400);
 		expect(await userCount()).toBe(usersBefore);
 	});
+
+	it('creates random test users on a local server only', async () => {
+		const token = await createAdmin('dbrandomadmin');
+		const init = { method: 'POST', headers: { Authorization: token } };
+		const before = await userCount();
+
+		const production = await worker.fetch(`${BASE}/admin/users/createRandom`, init);
+		expect(production.status).toBe(404);
+		expect(await userCount()).toBe(before);
+
+		const local = await worker.fetch('http://localhost:8787/admin/users/createRandom', init);
+		expect(local.status).toBe(200);
+		const created = (await local.json()) as { pseudo: string };
+		expect(created.pseudo).toMatch(/^test_/);
+		expect(await userCount()).toBe(before + 1);
+	});
 });
