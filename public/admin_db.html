@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en" ng-app="meltdownAdminDb">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Base de données - Meltdown Belote</title>
+		<link rel="stylesheet" href="/styles.css" />
+		<link rel="icon" type="image/png" href="/favicon.png" />
+		<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+		<script src="admin_db.js"></script>
+	</head>
+	<body class="backend" ng-controller="AdminDbCtrl as vm" ng-cloak>
+		<div class="form" style="width: 100%; max-width: 900px">
+			<h2 style="color: var(--gold); margin-top: 0; font-size: 1.1em">Base de données</h2>
+
+			<div class="admin-section">
+				<h3 class="admin-section__title">Sauvegarde</h3>
+				<div class="button_container_admin">
+					<button class="secondary_background" type="button" ng-click="vm.exportDb('json')" ng-disabled="vm.busy">Exporter en JSON</button>
+					<button class="secondary_background" type="button" ng-click="vm.exportDb('sql')" ng-disabled="vm.busy">Exporter en SQL</button>
+				</div>
+				<p style="color: var(--text-secondary); font-size: 12px">
+					La sauvegarde contient toutes les données, y compris les mots de passe chiffrés et les sessions : conservez-la en lieu sûr.
+				</p>
+			</div>
+
+			<div class="admin-section">
+				<h3 class="admin-section__title">Restauration</h3>
+				<input type="file" id="backupFile" accept=".json,.sql,application/json,text/plain" />
+				<div class="button_container_admin">
+					<button class="secondary_background" type="button" ng-click="vm.importDb()" ng-disabled="vm.busy">Restaurer ce fichier</button>
+				</div>
+				<p style="color: var(--text-secondary); font-size: 12px">
+					Accepte un export JSON ou SQL. Toutes les données actuelles sont remplacées ; en cas d'erreur rien n'est modifié.
+				</p>
+			</div>
+
+			<p style="font-size: 13px" ng-if="vm.message" ng-style="{ color: vm.error ? '#e57373' : '#8fbc8f' }">{{vm.message}}</p>
+			<ul style="color: #daa520; font-size: 12px" ng-if="vm.warnings.length > 0">
+				<li ng-repeat="warning in vm.warnings">{{warning}}</li>
+			</ul>
+		</div>
+
+		<div class="form" style="width: 100%; max-width: 900px">
+			<h3 class="admin-section__title">Tables</h3>
+			<p style="color: var(--text-secondary); font-size: 13px" ng-if="vm.loading">Chargement...</p>
+			<div class="button_container_admin">
+				<button
+					class="secondary_background"
+					type="button"
+					ng-repeat="table in vm.tables"
+					ng-click="vm.openTable(table.name)"
+					ng-style="vm.page.table === table.name ? { 'border-color': 'var(--gold)', color: 'var(--gold)' } : {}"
+				>
+					{{table.name}} ({{table.rowCount}})
+				</button>
+			</div>
+		</div>
+
+		<div style="width: 100%; overflow-x: auto" ng-if="vm.page">
+			<div class="table_ready_status" style="display: flex; align-items: center; justify-content: space-between">
+				<span>
+					{{vm.page.table}}
+					<span style="font-size: 11px; color: var(--text-secondary); margin-left: 6px" ng-if="vm.page.total > 0">
+						lignes {{vm.page.offset + 1}} à {{vm.page.offset + vm.page.rows.length}} sur {{vm.page.total}}
+					</span>
+					<span style="font-size: 11px; color: var(--text-secondary); margin-left: 6px" ng-if="vm.page.total === 0">table vide</span>
+				</span>
+				<span>
+					<button
+						class="secondary_background"
+						style="margin: 0; padding: 4px 10px; font-size: 12px; flex: none"
+						ng-click="vm.previousPage()"
+						ng-disabled="vm.page.offset === 0"
+					>
+						Précédent
+					</button>
+					<button
+						class="secondary_background"
+						style="margin: 0; padding: 4px 10px; font-size: 12px; flex: none"
+						ng-click="vm.nextPage()"
+						ng-disabled="vm.page.offset + vm.page.rows.length >= vm.page.total"
+					>
+						Suivant
+					</button>
+				</span>
+			</div>
+			<table class="tables">
+				<thead>
+					<tr>
+						<th ng-repeat="column in vm.page.columns">{{column}}</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr ng-repeat="row in vm.page.rows track by $index">
+						<td ng-repeat="value in row track by $index" style="white-space: nowrap">{{vm.display(value)}}</td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+
+		<div class="links-container">
+			<a href="/">Index</a>
+			<a href="/backend">Backend</a>
+			<a href="/stats">Stats</a>
+			<a href="/history">Historique</a>
+		</div>
+	</body>
+</html>

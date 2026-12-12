@@ -314,6 +314,55 @@ export async function handleRequest(request: Request, stub: MyDurableObject): Pr
 			await stub.notifyAll(`tables shuffled`);
 			return new Response(JSON.stringify({ message: `🎉 New tables reshuffled` }), success);
 		}
+		case '/admin/db/tables': {
+			return new Response(JSON.stringify(stub.dbAdminService.listTables()), success);
+		}
+		case '/admin/db/rows': {
+			try {
+				const page = stub.dbAdminService.getRows(
+					url.searchParams.get('table'),
+					parseInt(url.searchParams.get('limit') || '100'),
+					parseInt(url.searchParams.get('offset') || '0'),
+				);
+				return new Response(JSON.stringify(page), success);
+			} catch (e) {
+				return new Response(JSON.stringify({ message: (e as Error).message }), { status: 400 });
+			}
+		}
+		case '/admin/db/export': {
+			const sqlFormat = url.searchParams.get('format') === 'sql';
+			const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+			const body = sqlFormat ? stub.dbAdminService.exportSql() : JSON.stringify(stub.dbAdminService.exportJson(), null, 1);
+			return new Response(body, {
+				status: 200,
+				headers: {
+					'Content-Type': sqlFormat ? 'application/sql;charset=utf-8' : 'application/json;charset=utf-8',
+					'Content-Disposition': `attachment; filename="belote-backup-${stamp}.${sqlFormat ? 'sql' : 'json'}"`,
+					'Cache-Control': 'no-store',
+				},
+			});
+		}
+		case '/admin/db/import': {
+			if (request.method !== 'POST') {
+				return new Response(JSON.stringify({ message: 'method not allowed' }), { status: 405 });
+			}
+			// Accepts both export formats: a JSON backup starts with "{", anything else is replayed as SQL.
+			const content = (await request.text()).trim();
+			if (!content) {
+				return new Response(JSON.stringify({ message: 'empty backup' }), { status: 400 });
+			}
+			try {
+				const result = content.startsWith('{')
+					? stub.dbAdminService.importJson(JSON.parse(content))
+					: stub.dbAdminService.importSql(content);
+				stub.dbAdminService.keepSession(user.pseudo, Buffer.from(authorization!!, 'base64').toString(), user.tokenValidity);
+				await stub.notifyAll('database imported');
+				return new Response(JSON.stringify(result), success);
+			} catch (e) {
+				// the import runs in a transaction: on failure nothing was changed
+				return new Response(JSON.stringify({ message: `import failed, database unchanged: ${(e as Error).message}` }), { status: 400 });
+			}
+		}
 		case '/admin/notify': {
 			await stub.notifyAll('force notify all');
 			return new Response(JSON.stringify({ message: `🎉 Users notified!` }), success);

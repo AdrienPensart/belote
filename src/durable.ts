@@ -3,6 +3,7 @@ import { AlarmEvent, FullTable, GameHistory, GameMode, InsertRound, Round, Stat,
 import { drizzle, type DrizzleSqliteDODatabase } from 'drizzle-orm/durable-sqlite';
 import { GameService } from './services/GameService';
 import { UserService } from './services/UserService';
+import { DbAdminService } from './services/DbAdminService';
 import { migrate } from 'drizzle-orm/durable-sqlite/migrator';
 import migrations from '../drizzle/migrations';
 import * as schema from './db/schema';
@@ -14,12 +15,14 @@ export class MyDurableObject extends DurableObject<Env> {
 	db: DrizzleSqliteDODatabase<any>;
 	gameService: GameService;
 	userService: UserService;
+	dbAdminService: DbAdminService;
 	constructor(ctx: DurableObjectState, env: Env) {
 		super(ctx, env);
 		this.storage = ctx.storage;
 		this.db = drizzle(this.storage, { schema, logger: false });
 		this.gameService = new GameService(this.db);
 		this.userService = new UserService(this.db);
+		this.dbAdminService = new DbAdminService(this.storage);
 		ctx.blockConcurrencyWhile(async () => {
 			await this._migrate();
 			let currentAlarm = await this.storage.getAlarm();
