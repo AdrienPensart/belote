@@ -35,6 +35,7 @@
 		</div>
 
 		<div class="queues" ng-if="ctrl.tablesLoaded && !ctrl.onTable && ctrl.queues.length">
+			<div class="queues__hint">Files d'attente : seulement des tables complètes peuvent jouer.</div>
 			<div class="queue_row" ng-repeat="queue in ctrl.queues" ng-class="{'queue_row--mine': queue === ctrl.myQueue}">
 				<span class="queue_row__title">File {{queue.name}}</span>
 				<span class="queue_row__count" title="Joueurs dans la file / joueurs nécessaires pour proposer le vote"
