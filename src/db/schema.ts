@@ -17,6 +17,8 @@ export const users = sqliteTable('users', {
 
 	token: text('token').unique(),
 	tokenValidity: integer('tokenValidity'),
+	// Timestamp (ms) of the last login or authenticated request; null if the user never connected.
+	lastConnection: integer('lastConnection'),
 });
 
 // ======================================================================

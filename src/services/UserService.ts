@@ -48,6 +48,7 @@ export class UserService {
 				admin: false,
 				token: newToken,
 				tokenValidity: tokenValidity.getTime(),
+				lastConnection: Date.now(),
 			})
 			.returning();
 
@@ -103,7 +104,10 @@ export class UserService {
 		const tokenValidity = new Date();
 		tokenValidity.setDate(tokenValidity.getDate() + 1);
 
-		await this.db.update(users).set({ token: newToken, tokenValidity: tokenValidity.getTime() }).where(eq(users.id, userResult.id));
+		await this.db
+			.update(users)
+			.set({ token: newToken, tokenValidity: tokenValidity.getTime(), lastConnection: Date.now() })
+			.where(eq(users.id, userResult.id));
 
 		return userResult;
 	}
@@ -146,7 +150,7 @@ export class UserService {
 
 		const tokenValidity = new Date();
 		tokenValidity.setDate(tokenValidity.getDate() + 1);
-		await this.db.update(users).set({ tokenValidity: tokenValidity.getTime() }).where(eq(users.id, userResult.id));
+		await this.db.update(users).set({ tokenValidity: tokenValidity.getTime(), lastConnection: Date.now() }).where(eq(users.id, userResult.id));
 
 		return {
 			...userResult,

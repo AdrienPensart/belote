@@ -85,6 +85,13 @@
       "when": 1775393340424,
       "tag": "0011_robust_mysterio",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797087975828,
+      "tag": "0012_small_squadron_supreme",
+      "breakpoints": true
     }
   ]
 }

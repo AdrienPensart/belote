@@ -32,11 +32,14 @@ function userCount(): Promise<number> {
 	});
 }
 
-// Every authenticated request extends the caller's session, so tokenValidity is ignored when comparing.
+// Every authenticated request extends the caller's session and stamps its last connection,
+// so tokenValidity and lastConnection are ignored when comparing.
 function comparable(backup: unknown) {
 	const tables = structuredClone((backup as Backup).tables);
-	const validity = tables.users.columns.indexOf('tokenValidity');
-	tables.users.rows.forEach((row) => (row[validity] = null));
+	for (const column of ['tokenValidity', 'lastConnection']) {
+		const index = tables.users.columns.indexOf(column);
+		tables.users.rows.forEach((row) => (row[index] = null));
+	}
 	return tables;
 }
 

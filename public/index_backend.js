@@ -163,8 +163,45 @@ angular.module('meltdownAdmin', [])
     vm.loadUsers = function () {
       return $http.get('/admin/users/full').then((resp) => {
         vm.users = resp.data.map((user) => ({ ...user, newPassword: '' }));
-        vm.users.sort((a, b) => a.pseudo.localeCompare(b.pseudo));
+        vm.applyUserSort();
       });
+    };
+
+    vm.lastConnection = function (user) {
+      return user.lastConnection || null;
+    };
+
+    vm.userSort = { key: 'pseudo', desc: false };
+
+    vm.applyUserSort = function () {
+      const direction = vm.userSort.desc ? -1 : 1;
+      vm.users.sort((a, b) => {
+        if (vm.userSort.key === 'lastConnection') {
+          const left = vm.lastConnection(a);
+          const right = vm.lastConnection(b);
+          // never connected users always go last
+          if (left === null || right === null) {
+            return (left === null) - (right === null) || a.pseudo.localeCompare(b.pseudo);
+          }
+          if (left !== right) return (left - right) * direction;
+        }
+        return a.pseudo.localeCompare(b.pseudo) * (vm.userSort.key === 'pseudo' ? direction : 1);
+      });
+    };
+
+    vm.sortUsers = function (key) {
+      if (vm.userSort.key === key) {
+        vm.userSort.desc = !vm.userSort.desc;
+      } else {
+        // most recent first by default for dates
+        vm.userSort = { key: key, desc: key === 'lastConnection' };
+      }
+      vm.applyUserSort();
+    };
+
+    vm.userSortIndicator = function (key) {
+      if (vm.userSort.key !== key) return '';
+      return vm.userSort.desc ? '▼' : '▲';
     };
 
     vm.createUser = function () {

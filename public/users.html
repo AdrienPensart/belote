@@ -23,33 +23,40 @@
 				<table class="tables user-admin-table">
 					<thead>
 						<tr>
-							<th>Pseudo / Email</th>
+							<th class="sortable" ng-click="vm.sortUsers('pseudo')">Pseudo / Email {{vm.userSortIndicator('pseudo')}}</th>
+							<th class="sortable" ng-click="vm.sortUsers('lastConnection')" title="Dernier login ou dernière requête authentifiée">
+								Dernière connexion {{vm.userSortIndicator('lastConnection')}}
+							</th>
 							<th>Options</th>
-							<th>Nouveau mot de passe</th>
+							<th>Mot de passe</th>
 							<th>Actions</th>
 						</tr>
 					</thead>
 					<tbody>
-						<tr ng-repeat="user in vm.users">
+						<tr ng-repeat="user in vm.users track by user.id">
 							<td>
-								<input type="text" ng-model="user.pseudo" />
-								<br />
-								<input type="email" ng-model="user.email" />
-								<br />
-								{{vm.formatTimestamp(user.tokenValidity)}}
+								<div class="identity-cell">
+									<input type="text" ng-model="user.pseudo" placeholder="Pseudo" />
+									<input type="email" ng-model="user.email" placeholder="Email" />
+								</div>
 							</td>
-							<td class="options-cell">
-								<label><input type="checkbox" ng-model="user.admin" />Admin?</label>
-								<label><input type="checkbox" ng-model="user.ready" />Prêt</label>
-								<label><input type="checkbox" ng-model="user.canPlayTarot" />Tarot</label>
-								<label><input type="checkbox" ng-model="user.canPlayTwoTables" />Deux tables</label>
+							<td class="last-connection">{{vm.formatTimestamp(vm.lastConnection(user))}}</td>
+							<td>
+								<div class="options-cell">
+									<label><input type="checkbox" ng-model="user.admin" />Admin</label>
+									<label><input type="checkbox" ng-model="user.ready" />Prêt</label>
+									<label><input type="checkbox" ng-model="user.canPlayTarot" />Tarot</label>
+									<label><input type="checkbox" ng-model="user.canPlayTwoTables" />2 tables</label>
+								</div>
 							</td>
 							<td><input type="password" ng-model="user.newPassword" placeholder="Ne pas changer" /></td>
-							<td class="admin-actions">
-								<button class="secondary_background" type="button" ng-click="vm.saveUser(user)">Sauver</button>
-								<button class="secondary_background" type="button" ng-click="vm.deleteUserAdmin(user)">Supprimer</button>
-								<button class="secondary_background" type="button" ng-click="vm.generateToken(user)">Générer token</button>
-								<button class="secondary_background" type="button" ng-click="vm.addUserToPanama(user)">Panama</button>
+							<td>
+								<div class="admin-actions">
+									<button class="secondary_background" type="button" title="Sauver" aria-label="Sauver" ng-click="vm.saveUser(user)">💾</button>
+									<button class="secondary_background" type="button" title="Supprimer" aria-label="Supprimer" ng-click="vm.deleteUserAdmin(user)">🗑️</button>
+									<button class="secondary_background" type="button" title="Générer token" aria-label="Générer token" ng-click="vm.generateToken(user)">🔑</button>
+									<button class="secondary_background" type="button" title="Envoyer au Panama" aria-label="Envoyer au Panama" ng-click="vm.addUserToPanama(user)">🌴</button>
+								</div>
 							</td>
 						</tr>
 					</tbody>
@@ -131,27 +138,47 @@
 			.user-admin-table th,
 			.user-admin-table td {
 				vertical-align: middle;
+				padding: 4px 6px;
+			}
+			.user-admin-table th.sortable {
+				cursor: pointer;
+				user-select: none;
+				white-space: nowrap;
+			}
+			.identity-cell {
+				display: flex;
+				gap: 4px;
+			}
+			.identity-cell input {
+				min-width: 110px;
+			}
+			.last-connection {
+				white-space: nowrap;
+				font-size: 12px;
 			}
 			.options-cell {
-				display: flex;
-				flex-direction: column;
-				align-items: flex-start;
-				gap: 4px;
+				display: grid;
+				grid-template-columns: auto auto;
+				gap: 2px 8px;
+				justify-content: start;
 			}
 			.options-cell label {
 				display: flex;
 				align-items: center;
 				gap: 4px;
+				margin: 0;
 				white-space: nowrap;
 			}
 			.admin-actions {
 				display: flex;
-				flex-direction: column;
-				align-items: flex-start;
 				gap: 4px;
+				justify-content: center;
 			}
 			.admin-actions button {
-				width: 100%;
+				flex: none;
+				padding: 4px 8px;
+				font-size: 15px;
+				line-height: 1.2;
 			}
 			.generated-token input {
 				width: 220px;

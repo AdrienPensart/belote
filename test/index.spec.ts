@@ -44,6 +44,7 @@ function basicUser(name: string): User {
 		password: null,
 		token: null,
 		tokenValidity: null,
+		lastConnection: null,
 		email: '',
 	};
 }
