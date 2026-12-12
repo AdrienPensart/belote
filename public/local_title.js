@@ -1,9 +1,11 @@
 // Prefixes the tab title with "[local]" when the site is not served from production,
 // so a dev tab can be told apart from the production one.
+// Production is always reached through a domain name: an IP address (including 0.0.0.0, which
+// is the URL `cf dev --ip 0.0.0.0` prints), a bare machine name or a .local/.localhost name is a dev server.
 (function () {
     var host = window.location.hostname;
-    var isLocal = host === 'localhost' || host === '[::1]' || /\.local$/.test(host) ||
-        /^(127|10)\./.test(host) || /^192\.168\./.test(host) || /^172\.(1[6-9]|2\d|3[01])\./.test(host);
+    var isIp = /^\d+(\.\d+){3}$/.test(host) || host.indexOf(':') !== -1;
+    var isLocal = isIp || host.indexOf('.') === -1 || /\.(local|localhost)$/.test(host);
     if (isLocal) {
         document.title = '[local] ' + document.title;
     }
