@@ -94,11 +94,36 @@
 				<button ng-click="vm.changeReadyState(table.id, true)">Prêt</button>
 				<button ng-click="vm.changeReadyState(table.id, false)">Pas prêt</button>
 				<button ng-click="vm.tableDelete(table.id)" ng-if="!table.panama">Supprimer table</button>
+				<button
+					ng-if="table.panama"
+					ng-repeat="queue in vm.queues track by queue.gameModeId"
+					ng-disabled="!vm.selectedIn(table).length"
+					ng-click="vm.moveSelectedToQueue(table, queue)"
+					title="Mettre les joueurs sélectionnés dans la file {{queue.name}}"
+				>
+					→ File {{queue.name}}
+				</button>
+				<button
+					ng-if="table.panama"
+					ng-disabled="!vm.selectedIn(table).length"
+					ng-click="vm.moveSelectedToQueue(table, null)"
+					title="Sortir les joueurs sélectionnés de leur file"
+				>
+					→ Aucune file
+				</button>
 			</div>
 			<table class="tables">
 				<thead>
 					<tr>
-						<th style="width: 30px"></th>
+						<th style="width: 30px">
+							<input
+								type="checkbox"
+								title="Sélectionner / désélectionner tous les joueurs de cette table"
+								ng-if="table.users.length"
+								ng-checked="vm.allSelected(table)"
+								ng-click="vm.toggleAllUsers(table, $event.target.checked)"
+							/>
+						</th>
 						<th>Joueur</th>
 						<th ng-if="!table.panama">Equipe</th>
 						<th>Tarot</th>

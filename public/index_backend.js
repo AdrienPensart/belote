@@ -354,6 +354,27 @@ angular.module('meltdownAdmin', [])
       }
     }
 
+    // moves the selected Panama players to a queue (null: out of any queue), in the order of the list
+    vm.selectedIn = function (table) {
+      return table.users.filter((user) => vm.pseudosSelected.includes(user.pseudo));
+    };
+    vm.moveSelectedToQueue = function (table, queue) {
+      const gameModeId = queue ? queue.gameModeId : null;
+      const players = vm.selectedIn(table).filter((user) => (user.queueGameModeId || null) !== gameModeId);
+      // one after the other, so the arrival order in the queue is the one of the list
+      players
+        .reduce((previous, user) => previous.then(() => $http.post('/admin/users/queue', { pseudo: user.pseudo, gameModeId })), Promise.resolve())
+        .then(() => vm.refreshTables(), () => vm.refreshTables());
+    };
+
+    // header checkbox of a table: selects or unselects all its players at once
+    vm.allSelected = function (table) {
+      return table.users.length > 0 && table.users.every((user) => vm.pseudosSelected.includes(user.pseudo));
+    };
+    vm.toggleAllUsers = function (table, checked) {
+      table.users.forEach((user) => vm.toggleUser(user.pseudo, checked));
+    };
+
     $http.get('/me').then((response) => {
       vm.user = response.data;
       // periodic refresh, in case a websocket notification is missed
