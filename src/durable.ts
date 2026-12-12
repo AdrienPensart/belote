@@ -25,6 +25,10 @@ export class MyDurableObject extends DurableObject<Env> {
 		this.dbAdminService = new DbAdminService(this.storage);
 		ctx.blockConcurrencyWhile(async () => {
 			await this._migrate();
+			// hourly cleanup of users whose session expired
+			if ((await this.storage.get('event:repeatTimer1Hour')) === undefined) {
+				await this.scheduleEvent('repeatTimer1Hour', Date.now() + REPEAT_ALARM_TIMER, REPEAT_ALARM_TIMER);
+			}
 			let currentAlarm = await this.storage.getAlarm();
 			if (currentAlarm != null && currentAlarm < Date.now()) {
 				await this.alarm();
@@ -133,41 +137,12 @@ export class MyDurableObject extends DurableObject<Env> {
 		return await this.gameService.getAllTables();
 	}
 
-	// for admin exclusively
-	async addTimer(request: Request) {
-		const body: { minutes: number } = await request.json();
-		const triggerAt = Date.now() + body.minutes * 60 * 1000;
-		await this.ctx.storage.put('timerGameLaunchScheduledAt', triggerAt);
-		await this.scheduleEvent('timerGameLaunch', triggerAt);
-	}
-
 	async scheduleEvent(id: string, runAt: number, repeatMs: number | undefined = undefined) {
 		await this.ctx.storage.put(`event:${id}`, { id, runAt, repeatMs });
 		const currentAlarm = await this.ctx.storage.getAlarm();
 		if (!currentAlarm || runAt < currentAlarm) {
 			await this.ctx.storage.setAlarm(runAt);
 		}
-	}
-
-	async timeLeftUntilAlarm(): Promise<number> {
-		const events: Map<string, AlarmEvent> = await this.ctx.storage.list({ prefix: 'event:' });
-		if (events.get('event:repeatTimer1Hour') === undefined) {
-			await this.scheduleEvent('repeatTimer1Hour', Date.now() + REPEAT_ALARM_TIMER, REPEAT_ALARM_TIMER);
-		}
-		const timerScheduledAt = await this.ctx.storage.get<number>('timerGameLaunchScheduledAt');
-
-		if (!timerScheduledAt) return -1; // no alarm set
-
-		const now = Date.now();
-		const msLeft = timerScheduledAt - now;
-
-		const secondsLeft = Math.max(0, Math.floor(msLeft / 1000));
-		return secondsLeft;
-	}
-
-	async removeTimer() {
-		await this.ctx.storage.delete(`event:timerGameLaunch`);
-		await this.ctx.storage.delete('timerGameLaunchScheduledAt');
 	}
 
 	async alarm() {
@@ -196,10 +171,6 @@ export class MyDurableObject extends DurableObject<Env> {
 	async processEvent(event: AlarmEvent) {
 		console.log(`Processing event ${event.id}`);
 		switch (event.id) {
-			case 'timer':
-				await this.adminGenerateTables();
-				await this.ctx.storage.delete('timerGameLaunchScheduledAt');
-				break;
 			case 'repeatTimer1Hour':
 				await this.gameService.removeDisconnectedUsers();
 				break;

@@ -41,7 +41,6 @@ angular.module('meltdownApp', [])
     }
     vm.pseudosSelected = [];
     vm.tables = [];
-    vm.timer = -1;
     vm.tablesLoaded = false;
 
     vm.quit = function () {
@@ -139,31 +138,6 @@ angular.module('meltdownApp', [])
       });
     }
 
-    vm.refreshTimer = function () {
-      if (vm.refreshTimerWebService) {
-        clearInterval(vm.refreshTimerWebService);
-      }
-      vm.refreshTimerWebService = setInterval(vm.refreshTimer, 5000);
-      $http.get('/alarm').then((response) => {
-        vm.timer = response.data.secondsLeft;
-        if (vm.intervalRefreshTimer) {
-          clearInterval(vm.intervalRefreshTimer);
-        }
-        if (vm.timer > 0) {
-          vm.intervalRefreshTimer = setInterval(() => {
-            vm.timer = vm.timer - 1;
-            if (vm.timer <= 0) {
-              clearInterval(vm.intervalRefreshTimer);
-            }
-            $scope.$applyAsync();
-          }, 1000);
-        } else {
-          vm.refreshTables();
-        }
-        $scope.$applyAsync();
-      });
-    }
-
     vm.connectWebsocket = function () {
       const scheme = location.protocol === 'http:' ? 'ws://' : 'wss://';
       const ws = new WebSocket(scheme + location.host + '/socket?auth_token=' + encodeURIComponent(vm.authToken));
@@ -180,23 +154,10 @@ angular.module('meltdownApp', [])
       };
     };
 
-    vm.getTimerRendering = function (timer) {
-      // Calculate minutes
-      const minutes = Math.floor(timer / 60);
-
-      // Calculate remaining seconds
-      const seconds = timer % 60;
-
-      // Format minutes and seconds with leading zeros if necessary
-      const formattedMinutes = String(minutes).padStart(2, '0');
-      const formattedSeconds = String(seconds).padStart(2, '0');
-
-      return `${formattedMinutes}:${formattedSeconds}`;
-    }
-
     $http.get('/me').then((response) => {
       vm.user = response.data;
-      vm.refreshTimer();
+      // periodic refresh, in case a websocket notification is missed
+      setInterval(vm.refreshTables, 5000);
       vm.refreshTables().then(() => {
         vm.connectWebsocket();
       });

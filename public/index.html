@@ -11,9 +11,6 @@
 		<script src="index_app.js"></script>
 	</head>
 	<body ng-controller="MainController as ctrl" ng-cloak>
-		<div ng-show="ctrl.timer>0" class="button_container">
-			<h1 style="margin: 16px auto; font-size: 1.2em">Tirage automatique des tables dans {{ctrl.getTimerRendering(ctrl.timer)}}</h1>
-		</div>
 		<div ng-if="ctrl.tablesLoaded && !ctrl.onTable">
 			<div class="button_container">
 				<button class="secondary_background" ng-click="ctrl.quit()">Quitter Meltdown ({{ctrl.user.pseudo}})</button>

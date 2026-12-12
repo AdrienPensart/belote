@@ -39,7 +39,6 @@ angular.module('meltdownAdmin', [])
     vm.users = [];
     vm.newUser = { pseudo: '', email: '', password: '', admin: false, ready: false, canPlayTarot: false, canPlayTwoTables: false };
     vm.authToken = (localStorage.getItem('token') || '').trim();
-    vm.timer = -1;
     vm.tablesLoaded = false;
     if (!vm.authToken) {
       window.location.href = '/login';
@@ -277,66 +276,13 @@ angular.module('meltdownAdmin', [])
 
     $http.get('/me').then((response) => {
       vm.user = response.data;
-      vm.refreshTimer();
+      // periodic refresh, in case a websocket notification is missed
+      setInterval(vm.refreshTables, 5000);
       vm.refreshTables().then(() => {
         vm.connectWebsocket();
       });
       vm.loadUsers();
     });
-
-    vm.refreshTimer = function () {
-      if (vm.refreshTimerWebService) {
-        clearInterval(vm.refreshTimerWebService);
-      }
-      vm.refreshTimerWebService = setInterval(vm.refreshTimer, 5000);
-      $http.get('/alarm').then((response) => {
-        vm.timer = response.data.secondsLeft;
-        if (vm.intervalRefreshTimer) {
-          clearInterval(vm.intervalRefreshTimer);
-        }
-        if (vm.timer > 0) {
-          vm.intervalRefreshTimer = setInterval(() => {
-            vm.timer = vm.timer - 1;
-            if (vm.timer <= 0) {
-              clearInterval(vm.intervalRefreshTimer);
-            }
-            $scope.$applyAsync();
-          }, 1000);
-        } else {
-          vm.refreshTables();
-        }
-        $scope.$applyAsync();
-      });
-    }
-
-    vm.launchTimer = function (minutes) {
-      $http.post('/admin/alarm/add', {
-        minutes
-      });
-    }
-
-    vm.removeTimer = function () {
-      $http.delete('/admin/alarm/delete').then(() => {
-        if (vm.intervalRefreshTimer) {
-          clearInterval(vm.intervalRefreshTimer);
-        }
-        vm.timer = -1;
-      });
-    }
-
-    vm.getTimerRendering = function (timer) {
-      // Calculate minutes
-      const minutes = Math.floor(timer / 60);
-
-      // Calculate remaining seconds
-      const seconds = timer % 60;
-
-      // Format minutes and seconds with leading zeros if necessary
-      const formattedMinutes = String(minutes).padStart(2, '0');
-      const formattedSeconds = String(seconds).padStart(2, '0');
-
-      return `${formattedMinutes}:${formattedSeconds}`;
-    }
 
     vm.connectWebsocket = function () {
       const scheme = document.location.protocol === 'http:' ? 'ws://' : 'wss://';
@@ -353,7 +299,6 @@ angular.module('meltdownAdmin', [])
 
         ws.onmessage = function (event) {
           vm.refreshTables();
-          vm.refreshTimer();
         };
 
         ws.onerror = function () { try { ws.close(); } catch (e) { } };

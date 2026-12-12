@@ -12,10 +12,6 @@
 	</head>
 
 	<body class="backend" ng-app="meltdownAdmin" ng-controller="AdminCtrl as vm" ng-cloak>
-		<div ng-show="vm.timer>0" class="button_container_admin">
-			<h1 style="margin: 16px auto; font-size: 1.2em">Tirage automatique des tables dans {{vm.getTimerRendering(vm.timer)}}</h1>
-		</div>
-
 		<div class="admin-section">
 			<h3 class="admin-section__title">Tables</h3>
 			<div class="button_container_admin">
@@ -29,16 +25,6 @@
 			</div>
 			<div class="button_container_admin">
 				<button class="secondary_background" ng-click="vm.swapUsers()">Swap Users</button>
-			</div>
-		</div>
-
-		<div class="admin-section">
-			<h3 class="admin-section__title">Timer</h3>
-			<div class="button_container_admin">
-				<button class="secondary_background" type="button" ng-click="vm.launchTimer(5)">Lancer timer 5 min</button>
-				<button class="secondary_background" type="button" ng-click="vm.launchTimer(10)">Lancer timer 10 min</button>
-				<button class="secondary_background" type="button" ng-click="vm.launchTimer(15)">Lancer timer 15 min</button>
-				<button class="secondary_background" type="button" ng-click="vm.removeTimer()">Supprimer timer</button>
 			</div>
 		</div>
 

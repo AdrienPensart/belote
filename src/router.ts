@@ -163,19 +163,6 @@ export async function handleRequest(request: Request, stub: MyDurableObject): Pr
 			await stub.notifyAll(`tables generated`);
 			return new Response('ok', { status: 200 });
 		}
-		case '/alarm': {
-			return new Response(JSON.stringify({ secondsLeft: await stub.timeLeftUntilAlarm() }), { status: 200 });
-		}
-		case '/admin/alarm/add': {
-			await stub.addTimer(request);
-			await stub.notifyAll(`Set alarm`);
-			return new Response('ok', { status: 200 });
-		}
-		case '/admin/alarm/delete': {
-			await stub.removeTimer();
-			await stub.notifyAll(`Removed alarm`);
-			return new Response('ok', { status: 200 });
-		}
 		case '/admin/users/full': {
 			return new Response(JSON.stringify(await stub.getFullUserList()), { status: 200 });
 		}
