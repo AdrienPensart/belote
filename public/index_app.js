@@ -68,6 +68,13 @@ angular.module('meltdownApp', [])
         vm.refreshTables();
       }, () => vm.refreshTables());
     };
+    // time spent in the queue: "<1 min", "12 min", "1h05"
+    vm.waitLabel = function (player) {
+      const minutes = Math.floor((player.waitingSeconds || 0) / 60);
+      if (minutes < 1) return '<1 min';
+      if (minutes < 60) return minutes + ' min';
+      return Math.floor(minutes / 60) + 'h' + String(minutes % 60).padStart(2, '0');
+    };
     vm.queueName = function (gameModeId) {
       const queue = vm.queues.find((elem) => elem.gameModeId === gameModeId);
       return queue ? queue.name : '-';

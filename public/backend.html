@@ -136,6 +136,7 @@
 							>
 								<option value="">-</option>
 							</select>
+							<span class="queue-wait" title="Temps passé dans la file">{{vm.waitLabel(user)}}</span>
 							<span class="queue-vote-buttons" ng-if="vm.voteOpenFor(user)">
 								<span
 									ng-class="{'queue-vote--cast': vm.queueVote(user) === 'start'}"

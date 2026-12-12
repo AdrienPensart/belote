@@ -42,8 +42,12 @@
 					>{{queue.players.length}}/{{queue.minTables * queue.tableSize}}</span
 				>
 				<span class="queue_row__players">
-					<span ng-repeat="player in queue.players" ng-class="{'username_cell': player.pseudo == ctrl.user.pseudo}"
-						>{{player.pseudo}}{{player.vote === 'start' ? ' ▶' : player.vote === 'wait' ? ' ⏸' : ''}}{{$last ? '' : ', '}}</span
+					<span
+						ng-repeat="player in queue.players"
+						ng-class="{'username_cell': player.pseudo == ctrl.user.pseudo}"
+						title="Dans la file depuis {{ctrl.waitLabel(player)}}"
+						>{{player.pseudo}} ({{ctrl.waitLabel(player)}}){{player.vote === 'start' ? ' ▶' : player.vote === 'wait' ? ' ⏸' : ''}}{{$last ?
+						'' : ', '}}</span
 					>
 				</span>
 				<span class="queue_row__actions" ng-if="queue === ctrl.myQueue && queue.voteOpen">

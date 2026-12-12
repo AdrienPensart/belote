@@ -49,6 +49,16 @@ angular.module('meltdownAdmin', [])
     vm.queueOf = function (user) {
       return vm.queues.find((elem) => elem.gameModeId === user.queueGameModeId);
     };
+    // time spent in the queue: "<1 min", "12 min", "1h05"
+    vm.waitLabel = function (user) {
+      const queue = vm.queueOf(user);
+      const player = queue && queue.players.find((elem) => elem.pseudo === user.pseudo);
+      if (!player) return '';
+      const minutes = Math.floor((player.waitingSeconds || 0) / 60);
+      if (minutes < 1) return '<1 min';
+      if (minutes < 60) return minutes + ' min';
+      return Math.floor(minutes / 60) + 'h' + String(minutes % 60).padStart(2, '0');
+    };
     vm.voteOpenFor = function (user) {
       const queue = vm.queueOf(user);
       return !!queue && queue.voteOpen;

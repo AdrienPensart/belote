@@ -45,7 +45,10 @@ describe('Game mode queues', () => {
 		expect((await post('/queue/join', token, { gameModeId: state.Coinche.gameModeId })).status).toBe(200);
 		state = await queues(token);
 		expect(state.Belote.players).toEqual([]);
-		expect(state.Coinche.players).toEqual([{ pseudo: 'queuesolo', vote: null }]);
+		expect(state.Coinche.players).toMatchObject([{ pseudo: 'queuesolo', vote: null }]);
+		// the arrival date is kept, to know for how long the player has been waiting
+		expect(state.Coinche.players[0].joinedAt).toBeGreaterThan(Date.now() - 60000);
+		expect(state.Coinche.players[0].waitingSeconds).toBeLessThan(60);
 
 		// no vote while the queue cannot fill two tables
 		expect((await post('/queue/vote', token, { vote: 'start' })).status).toBe(400);
@@ -114,7 +117,7 @@ describe('Game mode queues', () => {
 		}
 		// the last arrival is still waiting, and the next vote needs two tables again
 		belote = (await queues(tokens[0])).Belote;
-		expect(belote.players).toEqual([{ pseudo: 'queueplayer12', vote: null }]);
+		expect(belote.players).toMatchObject([{ pseudo: 'queueplayer12', vote: null }]);
 		expect(belote.minTables).toBe(2);
 	});
 
@@ -160,7 +163,7 @@ describe('Game mode queues', () => {
 		const tables = await playingTables(admin);
 		expect(tables.length).toBe(before + 1);
 		expect(tables.some((fullTable) => /\(Coinche\)$/.test(fullTable.table.name))).toBe(true);
-		expect((await queues(admin)).Coinche.players).toEqual([{ pseudo: 'queueforced4', vote: null }]);
+		expect((await queues(admin)).Coinche.players).toMatchObject([{ pseudo: 'queueforced4', vote: null }]);
 	});
 
 	it('lets an admin vote for a player', async () => {

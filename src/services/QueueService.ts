@@ -18,7 +18,8 @@ export type QueueState = {
 	gameModeId: number;
 	name: string;
 	tableSize: number;
-	players: { pseudo: string; vote: QueueVote | null }[];
+	// oldest arrival first; waitingSeconds is computed by the server, so it does not depend on the viewer's clock
+	players: { pseudo: string; vote: QueueVote | null; joinedAt: number | null; waitingSeconds: number }[];
 	completeTables: number;
 	// complete tables needed before the vote is (re)proposed
 	minTables: number;
@@ -63,11 +64,17 @@ export class QueueService {
 		const tableSize = QUEUE_TABLE_SIZES[gameMode.name];
 		const completeTables = Math.floor(players.length / tableSize);
 		const voteOpen = completeTables >= Math.max(QUEUE_MIN_TABLES, gameMode.queueMinTables);
+		const now = Date.now();
 		return {
 			gameModeId: gameMode.id,
 			name: gameMode.name,
 			tableSize,
-			players: players.map((user) => ({ pseudo: user.pseudo, vote: voteOpen ? (user.queueVote as QueueVote | null) : null })),
+			players: players.map((user) => ({
+				pseudo: user.pseudo,
+				vote: voteOpen ? (user.queueVote as QueueVote | null) : null,
+				joinedAt: user.queueJoinedAt,
+				waitingSeconds: user.queueJoinedAt ? Math.max(0, Math.floor((now - user.queueJoinedAt) / 1000)) : 0,
+			})),
 			completeTables,
 			minTables: Math.max(QUEUE_MIN_TABLES, gameMode.queueMinTables),
 			voteOpen,

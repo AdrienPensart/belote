@@ -762,3 +762,9 @@ a:hover {
 	padding: 3px 8px;
 	font-size: 11px;
 }
+
+.queue-wait {
+	font-size: 11px;
+	color: var(--text-secondary);
+	white-space: nowrap;
+}
