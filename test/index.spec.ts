@@ -141,7 +141,7 @@ describe('Table generation', () => {
 			twoTablesPlayers: 0,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 0 },
-				{ name: 'Table 1', size: 4 },
+				{ name: 'Table 1 (Belote)', size: 4 },
 			],
 			mustHavePlayerOnTwoTables: false,
 		},
@@ -152,7 +152,7 @@ describe('Table generation', () => {
 			twoTablesPlayers: 0,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 0 },
-				{ name: 'Table 1', size: 4 },
+				{ name: 'Table 1 (Belote)', size: 4 },
 			],
 			mustHavePlayerOnTwoTables: false,
 		},
@@ -163,7 +163,7 @@ describe('Table generation', () => {
 			twoTablesPlayers: 0,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 1 },
-				{ name: 'Table 1', size: 4 },
+				{ name: 'Table 1 (Belote)', size: 4 },
 			],
 			mustHavePlayerOnTwoTables: false,
 		},
@@ -174,7 +174,7 @@ describe('Table generation', () => {
 			twoTablesPlayers: 0,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 1 },
-				{ name: 'Table 1', size: 4 },
+				{ name: 'Table 1 (Belote)', size: 4 },
 			],
 			mustHavePlayerOnTwoTables: false,
 		},
@@ -185,7 +185,7 @@ describe('Table generation', () => {
 			twoTablesPlayers: 0,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 0 },
-				{ name: 'Table 1', size: 5 },
+				{ name: 'Table 1 (Tarot)', size: 5 },
 			],
 			mustHavePlayerOnTwoTables: false,
 		},
@@ -196,7 +196,7 @@ describe('Table generation', () => {
 			twoTablesPlayers: 0,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 0 },
-				{ name: 'Table 1', size: 6 },
+				{ name: 'Table 1 (Belote a 6)', size: 6 },
 			],
 			mustHavePlayerOnTwoTables: false,
 		},
@@ -207,7 +207,7 @@ describe('Table generation', () => {
 			twoTablesPlayers: 0,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 1 },
-				{ name: 'Table 1', size: 6 },
+				{ name: 'Table 1 (Belote a 6)', size: 6 },
 			],
 			mustHavePlayerOnTwoTables: false,
 		},
@@ -219,8 +219,8 @@ describe('Table generation', () => {
 			mustHavePlayerOnTwoTable: true,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 0 },
-				{ name: 'Table 1 (Table de 7)', size: 4 },
-				{ name: 'Table 2 (Table de 7)', size: 4 },
+				{ name: 'Table 1 (Table de 7) (Belote)', size: 4 },
+				{ name: 'Table 2 (Table de 7) (Belote)', size: 4 },
 			],
 			mustHavePlayerOnTwoTables: true,
 		},
@@ -232,8 +232,8 @@ describe('Table generation', () => {
 			mustHavePlayerOnTwoTable: true,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 0 },
-				{ name: 'Table 1 (Table de 7)', size: 4 },
-				{ name: 'Table 2 (Table de 7)', size: 4 },
+				{ name: 'Table 1 (Table de 7) (Belote)', size: 4 },
+				{ name: 'Table 2 (Table de 7) (Belote)', size: 4 },
 			],
 			mustHavePlayerOnTwoTables: true,
 		},
@@ -244,8 +244,8 @@ describe('Table generation', () => {
 			twoTablesPlayers: 0,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 0 },
-				{ name: 'Table 1', size: 4 },
-				{ name: 'Table 2', size: 4 },
+				{ name: 'Table 1 (Belote)', size: 4 },
+				{ name: 'Table 2 (Belote)', size: 4 },
 			],
 			mustHavePlayerOnTwoTables: false,
 		},
@@ -256,8 +256,8 @@ describe('Table generation', () => {
 			twoTablesPlayers: 0,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 1 },
-				{ name: 'Table 1', size: 4 },
-				{ name: 'Table 2', size: 4 },
+				{ name: 'Table 1 (Belote)', size: 4 },
+				{ name: 'Table 2 (Belote)', size: 4 },
 			],
 			mustHavePlayerOnTwoTables: false,
 		},
@@ -268,8 +268,8 @@ describe('Table generation', () => {
 			twoTablesPlayers: 0,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 0 },
-				{ name: 'Table 1', size: 5 },
-				{ name: 'Table 2', size: 4 },
+				{ name: 'Table 1 (Tarot)', size: 5 },
+				{ name: 'Table 2 (Belote)', size: 4 },
 			],
 			mustHavePlayerOnTwoTables: false,
 		},
@@ -280,8 +280,8 @@ describe('Table generation', () => {
 			twoTablesPlayers: 0,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 0 },
-				{ name: 'Table 1', size: 4 },
-				{ name: 'Table 2', size: 6 },
+				{ name: 'Table 1 (Belote)', size: 4 },
+				{ name: 'Table 2 (Belote a 6)', size: 6 },
 			],
 			mustHavePlayerOnTwoTables: false,
 		},
@@ -292,8 +292,8 @@ describe('Table generation', () => {
 			twoTablesPlayers: 0,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 1 },
-				{ name: 'Table 1', size: 4 },
-				{ name: 'Table 2', size: 6 },
+				{ name: 'Table 1 (Belote)', size: 4 },
+				{ name: 'Table 2 (Belote a 6)', size: 6 },
 			],
 			mustHavePlayerOnTwoTables: false,
 		},
@@ -304,9 +304,9 @@ describe('Table generation', () => {
 			twoTablesPlayers: 1,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 0 },
-				{ name: 'Table 1 (Table de 7)', size: 4 },
-				{ name: 'Table 2 (Table de 7)', size: 4 },
-				{ name: 'Table 3', size: 4 },
+				{ name: 'Table 1 (Table de 7) (Belote)', size: 4 },
+				{ name: 'Table 2 (Table de 7) (Belote)', size: 4 },
+				{ name: 'Table 3 (Belote)', size: 4 },
 			],
 			mustHavePlayerOnTwoTables: true,
 		},
@@ -317,9 +317,9 @@ describe('Table generation', () => {
 			twoTablesPlayers: 2,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 0 },
-				{ name: 'Table 1 (Table de 7)', size: 4 },
-				{ name: 'Table 2 (Table de 7)', size: 4 },
-				{ name: 'Table 3', size: 4 },
+				{ name: 'Table 1 (Table de 7) (Belote)', size: 4 },
+				{ name: 'Table 2 (Table de 7) (Belote)', size: 4 },
+				{ name: 'Table 3 (Belote)', size: 4 },
 			],
 			mustHavePlayerOnTwoTables: true,
 		},
@@ -330,9 +330,9 @@ describe('Table generation', () => {
 			twoTablesPlayers: 1,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 0 },
-				{ name: 'Table 1 (Table de 7)', size: 4 },
-				{ name: 'Table 2 (Table de 7)', size: 4 },
-				{ name: 'Table 3', size: 4 },
+				{ name: 'Table 1 (Table de 7) (Belote)', size: 4 },
+				{ name: 'Table 2 (Table de 7) (Belote)', size: 4 },
+				{ name: 'Table 3 (Belote)', size: 4 },
 			],
 			mustHavePlayerOnTwoTables: true,
 		},
@@ -343,9 +343,9 @@ describe('Table generation', () => {
 			twoTablesPlayers: 2,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 0 },
-				{ name: 'Table 1 (Table de 7)', size: 4 },
-				{ name: 'Table 2 (Table de 7)', size: 4 },
-				{ name: 'Table 3', size: 4 },
+				{ name: 'Table 1 (Table de 7) (Belote)', size: 4 },
+				{ name: 'Table 2 (Table de 7) (Belote)', size: 4 },
+				{ name: 'Table 3 (Belote)', size: 4 },
 			],
 			mustHavePlayerOnTwoTables: true,
 		},
@@ -356,8 +356,8 @@ describe('Table generation', () => {
 			twoTablesPlayers: 0,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 0 },
-				{ name: 'Table 1', size: 5 },
-				{ name: 'Table 2', size: 6 },
+				{ name: 'Table 1 (Tarot)', size: 5 },
+				{ name: 'Table 2 (Belote a 6)', size: 6 },
 			],
 			mustHavePlayerOnTwoTables: false,
 		},
@@ -368,9 +368,9 @@ describe('Table generation', () => {
 			twoTablesPlayers: 0,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 0 },
-				{ name: 'Table 1', size: 4 },
-				{ name: 'Table 2', size: 4 },
-				{ name: 'Table 3', size: 4 },
+				{ name: 'Table 1 (Belote)', size: 4 },
+				{ name: 'Table 2 (Belote)', size: 4 },
+				{ name: 'Table 3 (Belote)', size: 4 },
 			],
 			mustHavePlayerOnTwoTables: false,
 		},
@@ -381,9 +381,9 @@ describe('Table generation', () => {
 			twoTablesPlayers: 0,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 1 },
-				{ name: 'Table 1', size: 4 },
-				{ name: 'Table 2', size: 4 },
-				{ name: 'Table 3', size: 4 },
+				{ name: 'Table 1 (Belote)', size: 4 },
+				{ name: 'Table 2 (Belote)', size: 4 },
+				{ name: 'Table 3 (Belote)', size: 4 },
 			],
 			mustHavePlayerOnTwoTables: false,
 		},
@@ -394,9 +394,9 @@ describe('Table generation', () => {
 			twoTablesPlayers: 1,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 0 },
-				{ name: 'Table 1 (Table de 7)', size: 4 },
-				{ name: 'Table 2 (Table de 7)', size: 4 },
-				{ name: 'Table 3', size: 6 },
+				{ name: 'Table 1 (Table de 7) (Belote)', size: 4 },
+				{ name: 'Table 2 (Table de 7) (Belote)', size: 4 },
+				{ name: 'Table 3 (Belote a 6)', size: 6 },
 			],
 			mustHavePlayerOnTwoTables: true,
 		},
@@ -407,9 +407,9 @@ describe('Table generation', () => {
 			twoTablesPlayers: 2,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 0 },
-				{ name: 'Table 1 (Table de 7)', size: 4 },
-				{ name: 'Table 2 (Table de 7)', size: 4 },
-				{ name: 'Table 3', size: 6 },
+				{ name: 'Table 1 (Table de 7) (Belote)', size: 4 },
+				{ name: 'Table 2 (Table de 7) (Belote)', size: 4 },
+				{ name: 'Table 3 (Belote a 6)', size: 6 },
 			],
 			mustHavePlayerOnTwoTables: true,
 		},
@@ -420,9 +420,9 @@ describe('Table generation', () => {
 			twoTablesPlayers: 0,
 			expectedTables: [
 				{ name: DEFAULT_TABLE, size: 0 },
-				{ name: 'Table 1', size: 4 },
-				{ name: 'Table 2', size: 4 },
-				{ name: 'Table 3', size: 6 },
+				{ name: 'Table 1 (Belote)', size: 4 },
+				{ name: 'Table 2 (Belote)', size: 4 },
+				{ name: 'Table 3 (Belote a 6)', size: 6 },
 			],
 			mustHavePlayerOnTwoTables: false,
 		},
@@ -452,11 +452,13 @@ describe('Table generation', () => {
 				table: {
 					gamemodeId: 1,
 					id: 1,
-					finished: false,
 					panama: true,
 					name: 'Panama',
 					pointsLimit: 1001,
 					scoringMode: 'belote',
+					litige: 0,
+					createdAt: null,
+					finishedAt: null,
 				},
 				teams: [
 					{
@@ -473,7 +475,8 @@ describe('Table generation', () => {
 		expect(panamaTable).toBeDefined();
 
 		expectedTables.forEach((table) => {
-			let foundTable = tables.find((elem) => elem.table.name.trim() === table.name.trim());
+			// generated names contain a double space when there is no "(Table de 7)" part
+			let foundTable = tables.find((elem) => elem.table.name.replace(/\s+/g, ' ').trim() === table.name);
 			expect(foundTable).toBeDefined();
 			expect(foundTable?.teams.reduce((acc: number, current) => acc + current.users.length, 0)).eq(table.size);
 		});

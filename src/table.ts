@@ -204,6 +204,7 @@ const generateTable = function (
 			name: tableName,
 			pointsLimit: 1001,
 			scoringMode: 'belote',
+			litige: 0,
 			createdAt: null,
 			finishedAt: null,
 		},
