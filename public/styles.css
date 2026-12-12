@@ -698,6 +698,31 @@ a:hover {
 	color: var(--text-secondary);
 }
 
+.queues__legend {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 2px 10px;
+	margin-left: 6px;
+}
+
+/* a queued player, coloured by their answer to the vote: red until they vote */
+.queue_player {
+	color: #f87171;
+}
+
+.queue_player--start {
+	color: #4ade80;
+}
+
+.queue_player--wait {
+	color: #facc15;
+}
+
+.queue_player--me {
+	font-weight: 700;
+	text-decoration: underline;
+}
+
 .queue_row {
 	display: flex;
 	flex-wrap: wrap;
@@ -732,6 +757,12 @@ a:hover {
 	overflow-wrap: anywhere;
 }
 
+.queue_row__votes {
+	font-size: 12px;
+	color: var(--gold);
+	white-space: nowrap;
+}
+
 .queue_row__actions {
 	display: flex;
 	gap: 4px;
@@ -744,15 +775,16 @@ a:hover {
 }
 
 /* Backend: vote cast by an admin for a queued player */
-.queue-vote-buttons span {
-	cursor: pointer;
-	padding: 0 3px;
-	opacity: 0.35;
+.queue-vote-buttons {
+	display: inline-flex;
+	gap: 3px;
+	vertical-align: middle;
 }
 
-.queue-vote-buttons span:hover,
-.queue-vote-buttons .queue-vote--cast {
-	opacity: 1;
+.queue-vote-buttons button {
+	flex: none;
+	padding: 2px 6px;
+	font-size: 11px;
 }
 
 /* "exchange partner" button in the header line of the player's table */

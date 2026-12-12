@@ -91,14 +91,15 @@ export class MyDurableObject extends DurableObject<Env> {
 		await this.queueService.join(user, gameModeId);
 		return await this.queueService.evaluate();
 	}
-	// Casts the vote of a queued player in their place.
+	// Casts the vote of a queued player in their place, at any time.
 	async adminVoteForUser(pseudo: string, vote: QueueVote): Promise<boolean> {
 		const panamaUsers = (await this.gameService.getPanamaTable()).teams[0].users;
 		const user = panamaUsers.find((panamaUser) => panamaUser.pseudo === pseudo);
 		if (!user) {
-			throw new QueueError('no vote is open for this player');
+			throw new QueueError('this player is in no queue');
 		}
-		await this.queueService.vote(user, vote);
+		// allowed even before the vote opens: the answer is kept and counts when it does
+		await this.queueService.vote(user, vote, true);
 		return await this.queueService.evaluate();
 	}
 	async adminEmptyQueue(gameModeId: number): Promise<number> {

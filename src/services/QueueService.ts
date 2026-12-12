@@ -31,8 +31,8 @@ export type QueueState = {
 export class QueueError extends Error {}
 
 // Players waiting in the Panama can join the queue of one game mode. When a queue can fill enough
-// complete tables, its players vote to start or to wait for more players; a majority for "start"
-// distributes the tables of that queue.
+// complete tables, its players vote to start or to wait for more players. Once all of them have
+// answered, strictly more "start" than "wait" distributes the tables of that queue.
 export class QueueService {
 	db: DrizzleSqliteDODatabase<any>;
 	gameService: GameService;
@@ -71,15 +71,16 @@ export class QueueService {
 			tableSize,
 			players: players.map((user) => ({
 				pseudo: user.pseudo,
-				vote: voteOpen ? (user.queueVote as QueueVote | null) : null,
+				// an answer given before the vote opens (by an admin) or kept from an interrupted vote is shown too
+				vote: user.queueVote as QueueVote | null,
 				joinedAt: user.queueJoinedAt,
 				waitingSeconds: user.queueJoinedAt ? Math.max(0, Math.floor((now - user.queueJoinedAt) / 1000)) : 0,
 			})),
 			completeTables,
 			minTables: Math.max(QUEUE_MIN_TABLES, gameMode.queueMinTables),
 			voteOpen,
-			startVotes: voteOpen ? players.filter((user) => user.queueVote === 'start').length : 0,
-			waitVotes: voteOpen ? players.filter((user) => user.queueVote === 'wait').length : 0,
+			startVotes: players.filter((user) => user.queueVote === 'start').length,
+			waitVotes: players.filter((user) => user.queueVote === 'wait').length,
 		};
 	}
 
@@ -112,9 +113,14 @@ export class QueueService {
 			.where(eq(users.id, user.id));
 	}
 
-	async vote(user: User, vote: QueueVote) {
+	// A player answers the vote open on their queue. An admin can also record the answer in advance
+	// (evenIfClosed): it counts as soon as the vote opens.
+	async vote(user: User, vote: QueueVote, evenIfClosed: boolean = false) {
 		const queue = (await this.getQueues()).find((state) => state.players.some((player) => player.pseudo === user.pseudo));
-		if (!queue || !queue.voteOpen) {
+		if (!queue) {
+			throw new QueueError('this player is in no queue');
+		}
+		if (!queue.voteOpen && !evenIfClosed) {
 			throw new QueueError('no vote is open for you');
 		}
 		await this.db.update(users).set({ queueVote: vote }).where(eq(users.id, user.id));
@@ -170,23 +176,29 @@ export class QueueService {
 		for (const gameMode of queueModes) {
 			const players = members.get(gameMode.id) ?? [];
 			const queue = this.state(gameMode, players);
+			// Arrivals and departures never touch the answers already given: a vote interrupted because
+			// a player left resumes with the same answers when the queue is large enough again.
 			if (queue.completeTables < QUEUE_MIN_TABLES) {
-				// not enough players (any more): the next vote starts from scratch
+				// not enough players (any more): the next vote is proposed at the minimum again
 				await this.setMinTables(gameMode, QUEUE_MIN_TABLES);
-				await this.clearVotes(gameMode.id);
 				continue;
 			}
 			if (!queue.voteOpen) {
 				// "wait" won earlier: nothing is proposed until one more table can be filled
-				await this.clearVotes(gameMode.id);
 				continue;
 			}
-			if (queue.startVotes * 2 > players.length) {
+			if (queue.startVotes + queue.waitVotes < players.length) {
+				// every player of the queue must answer, even when the outcome is already certain
+				continue;
+			}
+			// the same rule whatever the size of the queue: strictly more "start" than "wait"
+			if (queue.startVotes > queue.waitVotes) {
 				await this.distribute(gameMode, players.slice(0, queue.completeTables * queue.tableSize));
 				await this.setMinTables(gameMode, QUEUE_MIN_TABLES);
 				await this.clearVotes(gameMode.id);
 				distributed = true;
-			} else if (queue.waitVotes * 2 >= players.length) {
+			} else {
+				// "wait" has as many votes or more: a tie means waiting
 				await this.setMinTables(gameMode, queue.completeTables + 1);
 				await this.clearVotes(gameMode.id);
 			}

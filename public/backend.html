@@ -137,19 +137,23 @@
 								<option value="">-</option>
 							</select>
 							<span class="queue-wait" title="Temps passé dans la file">{{vm.waitLabel(user)}}</span>
-							<span class="queue-vote-buttons" ng-if="vm.voteOpenFor(user)">
-								<span
-									ng-class="{'queue-vote--cast': vm.queueVote(user) === 'start'}"
+							<span class="queue-vote-buttons" ng-if="vm.queueOf(user)">
+								<button
+									type="button"
+									ng-class="{'secondary_background': vm.queueVote(user) !== 'start'}"
 									ng-click="vm.voteForUser(user, 'start')"
-									title="Voter « commencer » pour {{user.pseudo}}"
-									>▶</span
+									title="Voter « commencer » pour {{user.pseudo}}{{vm.voteOpenFor(user) ? '' : ' (compté dès que le vote ouvre)'}}"
 								>
-								<span
-									ng-class="{'queue-vote--cast': vm.queueVote(user) === 'wait'}"
+									▶
+								</button>
+								<button
+									type="button"
+									ng-class="{'secondary_background': vm.queueVote(user) !== 'wait'}"
 									ng-click="vm.voteForUser(user, 'wait')"
-									title="Voter « attendre » pour {{user.pseudo}}"
-									>⏸</span
+									title="Voter « attendre » pour {{user.pseudo}}{{vm.voteOpenFor(user) ? '' : ' (compté dès que le vote ouvre)'}}"
 								>
+									⏸
+								</button>
 							</span>
 						</td>
 						<td ng-if="!table.panama" ng-click="vm.tableFinished(table.id,user.team)" style="cursor: pointer">🏁</td>

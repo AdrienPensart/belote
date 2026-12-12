@@ -75,16 +75,13 @@ angular.module('meltdownApp', [])
       if (minutes < 60) return minutes + ' min';
       return Math.floor(minutes / 60) + 'h' + String(minutes % 60).padStart(2, '0');
     };
+    // why the vote buttons are greyed out
+    vm.voteClosedHint = function (queue) {
+      return 'Le vote ouvre à ' + (queue.minTables * queue.tableSize) + ' joueurs dans la file (' + queue.players.length + ' actuellement)';
+    };
     vm.queueName = function (gameModeId) {
       const queue = vm.queues.find((elem) => elem.gameModeId === gameModeId);
       return queue ? queue.name : '-';
-    };
-    // votes needed: more than half to start, half to wait
-    vm.startMajority = function (queue) {
-      return Math.floor(queue.players.length / 2) + 1;
-    };
-    vm.waitMajority = function (queue) {
-      return Math.ceil(queue.players.length / 2);
     };
 
     vm.quit = function () {
