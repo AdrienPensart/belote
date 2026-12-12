@@ -74,12 +74,12 @@ angular.module('meltdownAdminDb', [])
                 var match = /filename="([^"]+)"/.exec(disposition);
                 var link = document.createElement('a');
                 link.href = URL.createObjectURL(resp.data);
-                link.download = match ? match[1] : 'belote-backup.' + format;
+                link.download = match ? match[1] : (format === 'schema' ? 'belote-schema.sql' : 'belote-backup.' + format);
                 document.body.appendChild(link);
                 link.click();
                 link.remove();
                 URL.revokeObjectURL(link.href);
-                report('Sauvegarde téléchargée : ' + link.download, false);
+                report((format === 'schema' ? 'Schéma téléchargé : ' : 'Sauvegarde téléchargée : ') + link.download, false);
             }).catch(function () {
                 report("L'export a échoué.", true);
             }).finally(function () {

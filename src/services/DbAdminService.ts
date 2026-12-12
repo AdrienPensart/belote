@@ -71,6 +71,11 @@ function toSqlLiteral(value: SqlValue): string {
 	return `'${value.replace(/'/g, "''")}'`;
 }
 
+// SQL condition keeping application objects only: no SQLite/Cloudflare internals and no drizzle migration bookkeeping.
+function applicationObject(column: string): string {
+	return ['sqlite\\_%', '\\_cf\\_%', '\\_\\_drizzle%'].map((pattern) => `${column} NOT LIKE '${pattern}' ESCAPE '\\'`).join(' AND ');
+}
+
 export class DbAdminService {
 	constructor(private storage: DurableObjectStorage) {}
 
@@ -81,11 +86,7 @@ export class DbAdminService {
 	// Application tables only: no SQLite/Cloudflare internals and no drizzle migration bookkeeping.
 	private tableNames(): string[] {
 		return this.sql
-			.exec<{ name: string }>(
-				`SELECT name FROM sqlite_master
-				 WHERE type = 'table' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\' AND name NOT LIKE '\\_\\_drizzle%' ESCAPE '\\'
-				 ORDER BY name`,
-			)
+			.exec<{ name: string }>(`SELECT name FROM sqlite_master WHERE type = 'table' AND ${applicationObject('name')} ORDER BY name`)
 			.toArray()
 			.map((row) => row.name);
 	}
@@ -167,6 +168,20 @@ export class DbAdminService {
 				lines.push(`INSERT INTO ${quoteIdentifier(name)} (${columns}) VALUES (${row.map(toSqlLiteral).join(', ')});`);
 			}
 		}
+		return lines.join('\n') + '\n';
+	}
+
+	// The CREATE statements of every application table, index, trigger and view, as SQLite stores them.
+	// Structure only, for reference or to prepare an empty database: it is not a backup and cannot be restored here.
+	exportSchema(): string {
+		const objects = this.sql
+			.exec<{ sql: string }>(
+				`SELECT sql FROM sqlite_master
+				 WHERE sql IS NOT NULL AND ${applicationObject('name')} AND ${applicationObject('tbl_name')}
+				 ORDER BY CASE type WHEN 'table' THEN 0 WHEN 'index' THEN 1 WHEN 'view' THEN 2 ELSE 3 END, tbl_name, name`,
+			)
+			.toArray();
+		const lines = [`-- belote-schema, exported at ${new Date().toISOString()}`, '-- Structure only, no data.', ...objects.map((object) => `${object.sql};`)];
 		return lines.join('\n') + '\n';
 	}
 

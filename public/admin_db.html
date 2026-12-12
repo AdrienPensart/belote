@@ -18,9 +18,11 @@
 				<div class="button_container_admin">
 					<button class="secondary_background" type="button" ng-click="vm.exportDb('json')" ng-disabled="vm.busy">Exporter en JSON</button>
 					<button class="secondary_background" type="button" ng-click="vm.exportDb('sql')" ng-disabled="vm.busy">Exporter en SQL</button>
+					<button class="secondary_background" type="button" ng-click="vm.exportDb('schema')" ng-disabled="vm.busy">Exporter le schéma</button>
 				</div>
 				<p style="color: var(--text-secondary); font-size: 12px">
-					La sauvegarde contient toutes les données, y compris les mots de passe chiffrés et les sessions : conservez-la en lieu sûr.
+					La sauvegarde contient toutes les données, y compris les mots de passe chiffrés et les sessions : conservez-la en lieu sûr. Le schéma (SQL) ne
+					contient que la structure des tables, sans données : il ne peut pas être restauré ici.
 				</p>
 			</div>
 

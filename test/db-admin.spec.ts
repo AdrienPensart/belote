@@ -98,6 +98,20 @@ describe('Database admin', () => {
 		expect(comparable(await after.json())).toEqual(comparable(before));
 	});
 
+	it('exports the schema without any data', async () => {
+		const token = await createAdmin('dbschemaadmin');
+		const exported = await worker.fetch(`${BASE}/admin/db/export?format=schema`, { headers: { Authorization: token } });
+		expect(exported.status).toBe(200);
+		expect(exported.headers.get('Content-Disposition')).toMatch(/filename="belote-schema-.*\.sql"/);
+		const schema = await exported.text();
+		for (const table of ['gamesModes', 'rounds', 'tables', 'tables_users', 'users']) {
+			expect(schema).toMatch(new RegExp(`CREATE TABLE [\`"]?${table}[\`"]?`));
+		}
+		expect(schema).not.toContain('INSERT INTO');
+		expect(schema).not.toContain('dbschemaadmin');
+		expect(schema).not.toContain('__drizzle');
+	});
+
 	it('leaves the database untouched when an import fails', async () => {
 		const token = await createAdmin('dbfailadmin');
 		const headers = { Authorization: token };

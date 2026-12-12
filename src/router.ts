@@ -330,14 +330,25 @@ export async function handleRequest(request: Request, stub: MyDurableObject): Pr
 			}
 		}
 		case '/admin/db/export': {
-			const sqlFormat = url.searchParams.get('format') === 'sql';
+			const format = url.searchParams.get('format');
 			const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
-			const body = sqlFormat ? stub.dbAdminService.exportSql() : JSON.stringify(stub.dbAdminService.exportJson(), null, 1);
+			let body: string;
+			let filename: string;
+			if (format === 'schema') {
+				body = stub.dbAdminService.exportSchema();
+				filename = `belote-schema-${stamp}.sql`;
+			} else if (format === 'sql') {
+				body = stub.dbAdminService.exportSql();
+				filename = `belote-backup-${stamp}.sql`;
+			} else {
+				body = JSON.stringify(stub.dbAdminService.exportJson(), null, 1);
+				filename = `belote-backup-${stamp}.json`;
+			}
 			return new Response(body, {
 				status: 200,
 				headers: {
-					'Content-Type': sqlFormat ? 'application/sql;charset=utf-8' : 'application/json;charset=utf-8',
-					'Content-Disposition': `attachment; filename="belote-backup-${stamp}.${sqlFormat ? 'sql' : 'json'}"`,
+					'Content-Type': filename.endsWith('.sql') ? 'application/sql;charset=utf-8' : 'application/json;charset=utf-8',
+					'Content-Disposition': `attachment; filename="${filename}"`,
 					'Cache-Control': 'no-store',
 				},
 			});
