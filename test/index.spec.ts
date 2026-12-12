@@ -1,4 +1,4 @@
-import { SELF } from 'cloudflare:test';
+import { env } from 'cloudflare:workers';
 import { describe, it, expect } from 'vitest';
 import { generateFullTables, TEAMS } from '../src/table';
 import { User, FullTable, GameMode } from '../src/db/schema.types';
@@ -9,7 +9,7 @@ describe('Get frontend', () => {
 	describe('request for /index.html', () => {
 		it('responds with frontend title', async () => {
 			const request = new Request('http://example.com/index.html');
-			const response = await SELF.fetch(request);
+			const response = await env.ASSETS.fetch(request);
 			expect(await response.text()).toMatch(`<title>Meltdown Belote</title>`);
 		});
 	});
@@ -93,7 +93,7 @@ describe('Get backend', () => {
 	describe('request for /backend.html', () => {
 		it('responds with backend title', async () => {
 			const request = new Request('http://example.com/backend.html');
-			const response = await SELF.fetch(request);
+			const response = await env.ASSETS.fetch(request);
 			expect(await response.text()).toMatch(`<title>Meltdown backend</title>`);
 		});
 	});

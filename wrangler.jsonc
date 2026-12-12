@@ -2,14 +2,15 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "belote",
 	"main": "src/index.ts",
-	"compatibility_date": "2025-10-29",
+	"compatibility_date": "2026-12-01",
 	"keep_vars": true,
 	"compatibility_flags": [
 		"global_fetch_strictly_public",
 		"nodejs_compat"
 	],
 	"assets": {
-		"directory": "./public"
+		"directory": "./public",
+		"binding": "ASSETS"
 	},
 	"observability": {
 		"enabled": true

@@ -10,17 +10,17 @@
 		"cf-typegen": "wrangler types"
 	},
 	"devDependencies": {
-		"@cloudflare/vitest-pool-workers": "^0.8.71",
-		"@types/node": "^24.9.2",
-		"drizzle-kit": "^0.31.7",
-		"eslint": "^9.39.1",
-		"typescript": "^5.5.2",
-		"vitest": "~3.2.0",
-		"wrangler": "^4.71.0"
+		"@cloudflare/vitest-plugin": "^1.11.3",
+		"@types/node": "^26.6.12",
+		"drizzle-kit": "^0.31.11",
+		"eslint": "^10.17.0",
+		"typescript": "^7.0.2",
+		"vitest": "^5.1.2",
+		"wrangler": "^4.173.1"
 	},
 	"dependencies": {
-		"bcrypt-ts": "^7.1.0",
-		"drizzle-orm": "^0.44.7",
-		"uuid": "^13.0.0"
+		"bcrypt-ts": "^9.0.3",
+		"drizzle-orm": "^0.45.4",
+		"uuid": "^14.0.3"
 	}
 }

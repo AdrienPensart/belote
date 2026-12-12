@@ -6,11 +6,10 @@ import { UserService } from './services/UserService';
 import { migrate } from 'drizzle-orm/durable-sqlite/migrator';
 import migrations from '../drizzle/migrations';
 import * as schema from './db/schema';
+import { handleRequest } from './router';
 
-type Sessions = Map<WebSocket, { [key: string]: string }>;
 const REPEAT_ALARM_TIMER = 3600000;
 export class MyDurableObject extends DurableObject<Env> {
-	sessions: Sessions;
 	storage: DurableObjectStorage;
 	db: DrizzleSqliteDODatabase<any>;
 	gameService: GameService;
@@ -19,7 +18,6 @@ export class MyDurableObject extends DurableObject<Env> {
 		super(ctx, env);
 		this.storage = ctx.storage;
 		this.db = drizzle(this.storage, { schema, logger: false });
-		this.sessions = new Map<WebSocket, { [key: string]: string }>();
 		this.gameService = new GameService(this.db);
 		this.userService = new UserService(this.db);
 		ctx.blockConcurrencyWhile(async () => {
@@ -266,22 +264,32 @@ export class MyDurableObject extends DurableObject<Env> {
 		return this.gameService.getTableById(tableId);
 	}
 	async notifyAll(reason: string) {
-		this.sessions.forEach((_, session) => {
-			session.send(`you must refresh tables because: ${reason}`);
-		});
+		// The runtime tracks accepted sockets across hibernation; an in-memory list would not survive it.
+		for (const socket of this.ctx.getWebSockets()) {
+			try {
+				socket.send(`you must refresh tables because: ${reason}`);
+			} catch (e) {
+				// socket is closing or already closed
+			}
+		}
 	}
 	async fetch(request: Request): Promise<Response> {
+		return handleRequest(request, this);
+	}
+	acceptSocket(): Response {
 		const webSocketPair = new WebSocketPair();
 		const [client, server] = Object.values(webSocketPair);
 		this.ctx.acceptWebSocket(server);
-		const id = crypto.randomUUID();
-		this.sessions.set(server, { id });
-		server.addEventListener('close', () => {
-			this.sessions.delete(server);
-		});
 		return new Response(null, {
 			status: 101,
 			webSocket: client,
 		});
+	}
+	async webSocketClose(ws: WebSocket, code: number, reason: string) {
+		try {
+			ws.close(code, reason);
+		} catch (e) {
+			// already closed, or a code that cannot be echoed back
+		}
 	}
 }
