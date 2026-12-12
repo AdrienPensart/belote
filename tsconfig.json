@@ -37,10 +37,9 @@
     /* Skip type checking all .d.ts files. */
 		"skipLibCheck": true,
 		"types": [
-			"./worker-configuration.d.ts",
 			"node"
 		]
 	},
 	"exclude": ["test"],
-	"include": ["worker-configuration.d.ts", "src/**/*.ts"]
+	"include": [".cloudflare/types", "cloudflare.config.ts", "wrangler.config.ts", "src/**/*.ts"]
 }

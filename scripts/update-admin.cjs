@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Simple helper to flip a user's admin flag via the existing /admin/users/update endpoint.
-// Usage: BASE_URL=https://your-host TOKEN=<base64 auth token> node scripts/update-admin.js --userId 12 --admin true
+// Usage: BASE_URL=https://your-host TOKEN=<base64 auth token> node scripts/update-admin.cjs --userId 12 --admin true
 
 const args = require('node:util').parseArgs({
   options: {
@@ -18,7 +18,7 @@ if (!token) {
 }
 
 if (!args.values.userId || args.values.admin === undefined) {
-  console.error('Usage: BASE_URL=... TOKEN=... node scripts/update-admin.js --userId <id> --admin true|false');
+  console.error('Usage: BASE_URL=... TOKEN=... node scripts/update-admin.cjs --userId <id> --admin true|false');
   process.exit(1);
 }
 

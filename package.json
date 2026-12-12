@@ -2,16 +2,19 @@
 	"name": "gentle-cell-a39a",
 	"version": "0.0.0",
 	"private": true,
+	"type": "module",
 	"scripts": {
-		"deploy": "wrangler deploy",
-		"dev": "wrangler dev --ip 0.0.0.0",
-		"start": "wrangler dev",
+		"deploy": "cf deploy",
+		"dev": "cf dev --ip 0.0.0.0",
+		"start": "cf dev",
 		"test": "vitest",
-		"cf-typegen": "wrangler types"
+		"build": "cf build",
+		"cf-typegen": "cf workers types"
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-plugin": "^1.11.3",
 		"@types/node": "^26.6.12",
+		"cf": "^1.1.0",
 		"drizzle-kit": "^0.31.11",
 		"eslint": "^10.17.0",
 		"typescript": "^7.0.2",
