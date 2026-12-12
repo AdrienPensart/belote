@@ -15,7 +15,7 @@
 		<div class="admin-users">
 			<div class="admin-users__header">
 				<h2>Gestion des utilisateurs</h2>
-				<p>Créer, éditer ou supprimer des comptes (admin requis).</p>
+				<p>Éditer ou supprimer des comptes (admin requis). <a href="/user_create.html">+ Créer un utilisateur</a></p>
 			</div>
 
 			<div class="admin-card">
@@ -63,19 +63,6 @@
 				</table>
 			</div>
 
-			<div class="admin-card">
-				<h3>Créer un utilisateur</h3>
-				<div class="admin-form-grid">
-					<label class="full-width">Pseudo<input type="text" ng-model="vm.newUser.pseudo" placeholder="Pseudo" /></label>
-					<label class="full-width">Email<input type="email" ng-model="vm.newUser.email" placeholder="Email" /></label>
-					<label>Mot de passe<input type="password" ng-model="vm.newUser.password" placeholder="Mot de passe" /></label>
-					<label class="checkbox-inline"><input type="checkbox" ng-model="vm.newUser.admin" /> Admin</label>
-					<label class="checkbox-inline"><input type="checkbox" ng-model="vm.newUser.ready" /> Prêt</label>
-					<label class="checkbox-inline"><input type="checkbox" ng-model="vm.newUser.canPlayTarot" /> Tarot</label>
-					<label class="checkbox-inline"><input type="checkbox" ng-model="vm.newUser.canPlayTwoTables" /> Deux tables</label>
-				</div>
-				<button class="secondary_background" type="button" ng-click="vm.createUser()">Créer</button>
-			</div>
 		</div>
 		<a href="/backend.html">← Retour au backend</a>
 		<br />
@@ -108,26 +95,6 @@
 			}
 			.admin-card h3 {
 				margin-top: 0;
-			}
-			.admin-form-grid {
-				display: grid;
-				grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
-				gap: 8px;
-				margin-bottom: 10px;
-			}
-			.admin-form-grid label {
-				display: flex;
-				flex-direction: column;
-				gap: 4px;
-				font-size: 12px;
-			}
-			.admin-form-grid .full-width {
-				grid-column: 1 / -1;
-			}
-			.checkbox-inline {
-				align-items: center;
-				flex-direction: row !important;
-				gap: 6px;
 			}
 			.user-admin-table input[type='text'],
 			.user-admin-table input[type='email'],

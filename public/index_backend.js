@@ -206,9 +206,18 @@ angular.module('meltdownAdmin', [])
 
     vm.createUser = function () {
       const payload = { ...vm.newUser };
+      vm.createError = '';
       $http.post('/admin/users/create', payload).then(() => {
-        vm.newUser = { pseudo: '', email: '', password: '', admin: false, ready: false, canPlayTarot: false, canPlayTwoTables: false };
-        vm.loadUsers();
+        // the form lives on its own page: go back to the list once the account exists
+        window.location.href = '/users.html';
+      }, (rejection) => {
+        const reasons = {
+          'missing required fields': 'Pseudo, email et mot de passe sont obligatoires.',
+          'invalid email': 'Email invalide.',
+          'existing user': 'Ce pseudo existe déjà.',
+          'existing email': 'Cet email existe déjà.'
+        };
+        vm.createError = reasons[rejection.data] || 'Création impossible.';
       });
     };
 
