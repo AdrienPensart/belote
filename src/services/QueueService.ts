@@ -105,7 +105,11 @@ export class QueueService {
 		if (current.queueGameModeId === gameModeId) {
 			return;
 		}
-		await this.db.update(users).set({ queueGameModeId: gameModeId, queueJoinedAt: Date.now(), queueVote: null }).where(eq(users.id, user.id));
+		// no longer "ready": the queue seats this player, not the regular distribution
+		await this.db
+			.update(users)
+			.set({ queueGameModeId: gameModeId, queueJoinedAt: Date.now(), queueVote: null, ready: false })
+			.where(eq(users.id, user.id));
 	}
 
 	async vote(user: User, vote: QueueVote) {

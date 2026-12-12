@@ -41,7 +41,15 @@ describe('Game mode queues', () => {
 		expect(Object.keys(state).sort()).toEqual(['Belote', 'Coinche']);
 		expect(state.Belote.tableSize).toBe(4);
 
+		// joining a queue takes the player out of the "ready" players of the regular distribution
+		await post('/user/changeUserState', token, { ready: true });
+		expect(((await (await worker.fetch(`${BASE}/me`, { headers: { Authorization: token } })).json()) as { ready: boolean }).ready).toBe(
+			true,
+		);
 		expect((await post('/queue/join', token, { gameModeId: state.Belote.gameModeId })).status).toBe(200);
+		expect(((await (await worker.fetch(`${BASE}/me`, { headers: { Authorization: token } })).json()) as { ready: boolean }).ready).toBe(
+			false,
+		);
 		expect((await post('/queue/join', token, { gameModeId: state.Coinche.gameModeId })).status).toBe(200);
 		state = await queues(token);
 		expect(state.Belote.players).toEqual([]);
