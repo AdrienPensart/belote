@@ -20,8 +20,10 @@ export const users = sqliteTable('users', {
 	// Timestamp (ms) of the last login or authenticated request; null if the user never connected.
 	lastConnection: integer('lastConnection'),
 
-	// Queue of the game mode the player is waiting in (one at most), when they joined it,
-	// and their answer ('start' or 'wait') to the vote currently open on that queue.
+	// Queue of the game mode the player is waiting in (one at most), and their answer ('start' or
+	// 'wait') to the vote currently open on that queue.
+	// queueJoinedAt is since when the player waits: since they joined their queue, or, without queue,
+	// since they are "ready" in the Panama. Null for a player in no queue who is not ready.
 	queueGameModeId: integer('queueGameModeId').references((): AnySQLiteColumn => gameModes.id, { onDelete: 'set null' }),
 	queueJoinedAt: integer('queueJoinedAt'),
 	queueVote: text('queueVote'),

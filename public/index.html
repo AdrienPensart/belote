@@ -114,12 +114,12 @@
 				<table class="tables">
 					<thead ng-if="table.panama">
 						<tr>
-							<th>Select</th>
-							<th>Joueur</th>
-							<th>Tarot</th>
-							<th>Deux tables</th>
-							<th>Prêt</th>
-							<th>File</th>
+							<th class="sortable" ng-click="ctrl.sortPanamaBy(table, 'select')" title="Trier par cette colonne">Select{{ctrl.panamaSortMark('select')}}</th>
+							<th class="sortable" ng-click="ctrl.sortPanamaBy(table, 'pseudo')" title="Trier par cette colonne">Joueur{{ctrl.panamaSortMark('pseudo')}}</th>
+							<th class="sortable" ng-click="ctrl.sortPanamaBy(table, 'tarot')" title="Trier par cette colonne">Tarot{{ctrl.panamaSortMark('tarot')}}</th>
+							<th class="sortable" ng-click="ctrl.sortPanamaBy(table, 'twoTables')" title="Trier par cette colonne">Deux tables{{ctrl.panamaSortMark('twoTables')}}</th>
+							<th class="sortable" ng-click="ctrl.sortPanamaBy(table, 'ready')" title="Trier par cette colonne">Prêt{{ctrl.panamaSortMark('ready')}}</th>
+							<th class="sortable" ng-click="ctrl.sortPanamaBy(table, 'queue')" title="Trier par cette colonne">File{{ctrl.panamaSortMark('queue')}}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -136,7 +136,10 @@
 							</td>
 							<td ng-if="table.panama">{{user.canPlayTarot ? '✅' : '❌'}}</td>
 							<td ng-if="table.panama">{{user.canPlayTwoTables ? '✅' : '❌'}}</td>
-							<td ng-if="table.panama">{{user.ready ? '✅' : '❌'}}</td>
+							<td ng-if="table.panama">
+								{{user.ready ? '✅' : '❌'}}
+								<span class="queue-wait" title="{{user.queueGameModeId ? 'Temps passé dans la file' : 'Prêt depuis'}}">{{ctrl.waitLabel(user)}}</span>
+							</td>
 							<td ng-if="table.panama">{{ctrl.queueName(user.queueGameModeId)}}</td>
 							<td ng-if="!table.panama && table.inThatTable">
 								<button ng-click="ctrl.finish(table.id,user.team)">

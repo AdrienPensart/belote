@@ -90,9 +90,15 @@ export class QueueService {
 	}
 
 	// Joins the queue of a game mode, leaving the previous one; null leaves the current queue.
+	// The waiting time of the queue starts when joining it. Out of a queue, a player waits only
+	// while they are ready (see GameService.syncReadyWaiting).
 	async join(user: User, gameModeId: number | null) {
 		if (gameModeId === null) {
-			await this.db.update(users).set({ queueGameModeId: null, queueJoinedAt: null, queueVote: null }).where(eq(users.id, user.id));
+			// only a player who was in a queue: the others keep the date since when they are ready
+			await this.db
+				.update(users)
+				.set({ queueGameModeId: null, queueJoinedAt: this.gameService.waitingSinceNowIfReady(), queueVote: null })
+				.where(and(eq(users.id, user.id), isNotNull(users.queueGameModeId)));
 			return;
 		}
 		if (!(await this.queueModes()).some((gameMode) => gameMode.id === gameModeId)) {
@@ -162,7 +168,7 @@ export class QueueService {
 		// nobody stays in the queue of a game mode that has no queue (any more)
 		await this.db
 			.update(users)
-			.set({ queueGameModeId: null, queueJoinedAt: null, queueVote: null })
+			.set({ queueGameModeId: null, queueJoinedAt: this.gameService.waitingSinceNowIfReady(), queueVote: null })
 			.where(
 				and(
 					isNotNull(users.queueGameModeId),
@@ -213,9 +219,10 @@ export class QueueService {
 			throw new QueueError('this game mode has no queue');
 		}
 		const players = (await this.members()).get(gameMode.id) ?? [];
+		// they stay in the Panama, where only the ready players wait
 		await this.db
 			.update(users)
-			.set({ queueGameModeId: null, queueJoinedAt: null, queueVote: null })
+			.set({ queueGameModeId: null, queueJoinedAt: this.gameService.waitingSinceNowIfReady(), queueVote: null })
 			.where(eq(users.queueGameModeId, gameMode.id));
 		await this.setMinTables(gameMode, QUEUE_MIN_TABLES);
 		return players.length;

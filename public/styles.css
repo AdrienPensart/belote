@@ -795,6 +795,12 @@ a:hover {
 	font-size: 11px;
 }
 
+th.sortable {
+	cursor: pointer;
+	user-select: none;
+	white-space: nowrap;
+}
+
 .queue-wait {
 	font-size: 11px;
 	color: var(--text-secondary);

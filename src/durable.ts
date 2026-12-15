@@ -114,7 +114,9 @@ export class MyDurableObject extends DurableObject<Env> {
 	}
 
 	async adminUpdateUser(request: Request, userId: number) {
-		return await this.userService.adminUpdateUser(request, userId);
+		const response = await this.userService.adminUpdateUser(request, userId);
+		await this.gameService.syncReadyWaiting();
+		return response;
 	}
 
 	async adminDeleteUser(userId: number) {
@@ -176,6 +178,7 @@ export class MyDurableObject extends DurableObject<Env> {
 	}
 	async changeUserState(request: Request, pseudo: string) {
 		await this.userService.changeUserState(request, pseudo);
+		await this.gameService.syncReadyWaiting();
 	}
 	async getGameModes(): Promise<GameMode[]> {
 		return await this.gameService.getGameModes();
@@ -299,6 +302,7 @@ export class MyDurableObject extends DurableObject<Env> {
 
 	async changeReadyState(request: Request) {
 		await this.gameService.changeReadyState(request);
+		await this.gameService.syncReadyWaiting();
 	}
 
 	async getTables(): Promise<FullTable[]> {

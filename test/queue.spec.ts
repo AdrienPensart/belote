@@ -68,6 +68,56 @@ describe('Game mode queues', () => {
 		expect((await queues(token)).Coinche.players).toEqual([]);
 	});
 
+	it('gives the waiting time of each Panama player, in a queue or not', async () => {
+		const token = await createAccount('panamawaiter');
+		const panamaUser = async () => {
+			const response = await worker.fetch(`${BASE}/tables`, { headers: { Authorization: token } });
+			const panama = ((await response.json()) as FullTable[]).find((fullTable) => fullTable.table.panama)!;
+			return panama.teams[0].users.find((user) => user.pseudo === 'panamawaiter')!;
+		};
+		const setWaitingSince = async (timestamp: number) =>
+			await runInDurableObject(stub, async (instance: MyDurableObject) => {
+				instance.ctx.storage.sql.exec('UPDATE users SET queueJoinedAt = ? WHERE pseudo = ?', timestamp, 'panamawaiter');
+			});
+
+		// not ready, in no queue: not waiting
+		let user = await panamaUser();
+		expect(user.queueGameModeId).toBeNull();
+		expect(user.ready).toBe(false);
+		expect(user.waitingSeconds).toBeUndefined();
+
+		// the waiting time starts when the player says they are ready
+		await post('/user/changeUserState', token, { ready: true });
+		expect((await panamaUser()).waitingSeconds).toBeLessThan(60);
+		await setWaitingSince(Date.now() - 10 * 60 * 1000);
+		expect((await panamaUser()).waitingSeconds).toBeGreaterThanOrEqual(600);
+		// it keeps running through changes that leave them ready
+		await post('/user/changeUserState', token, { ready: true, canPlayTarot: true });
+		expect((await post('/queue/join', token, { gameModeId: null })).status).toBe(200);
+		expect((await panamaUser()).waitingSeconds).toBeGreaterThanOrEqual(600);
+		// no longer ready: back to zero, and from zero when ready again
+		await post('/user/changeUserState', token, { ready: false });
+		expect((await panamaUser()).waitingSeconds).toBeUndefined();
+		await post('/user/changeUserState', token, { ready: true });
+		expect((await panamaUser()).waitingSeconds).toBeLessThan(60);
+
+		// in a queue, the waiting time is the one of the queue (joining it makes the player not ready)
+		const coincheId = (await queues(token)).Coinche.gameModeId;
+		expect((await post('/queue/join', token, { gameModeId: coincheId })).status).toBe(200);
+		expect((await panamaUser()).waitingSeconds).toBeLessThan(60);
+		await setWaitingSince(Date.now() - 5 * 60 * 1000);
+		user = await panamaUser();
+		expect(user.ready).toBe(false);
+		expect(user.waitingSeconds).toBeGreaterThanOrEqual(300);
+		expect((await queues(token)).Coinche.players[0].waitingSeconds).toBeGreaterThanOrEqual(300);
+
+		// leaving it: not ready, so not waiting any more
+		expect((await post('/queue/join', token, { gameModeId: null })).status).toBe(200);
+		user = await panamaUser();
+		expect(user.queueGameModeId).toBeNull();
+		expect(user.waitingSeconds).toBeUndefined();
+	});
+
 	it('votes at two complete tables, waits for one more table, then distributes on a majority', async () => {
 		const tokens: string[] = [];
 		for (let index = 0; index < 13; index++) {

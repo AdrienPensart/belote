@@ -13,7 +13,7 @@ import {
 } from '../db/schema.types';
 import { DrizzleSqliteDODatabase } from 'drizzle-orm/durable-sqlite';
 import { users, tables, tablesUsers, gameModes, rounds } from '../db/schema'; // your schema file
-import { and, eq, sql, asc } from 'drizzle-orm';
+import { and, eq, sql, asc, isNull, isNotNull } from 'drizzle-orm';
 import { generateFullTables, TEAMS } from '../table';
 
 export class SwapPartnerError extends Error {}
@@ -28,7 +28,27 @@ export class GameService {
 		return tables.find((tableWithUsers) => tableWithUsers.table.panama)!!;
 	}
 	public async addUserToTable(user: User, tableId: number) {
-		await this.addUserToTableWithTeamName(user, tableId, TEAMS[0], false);
+		const added = await this.addUserToTableWithTeamName(user, tableId, TEAMS[0], false);
+		if (added && tableId === (await this.getPanamaTable()).table.id) {
+			// arrival in the Panama: the waiting time of a player who is (still) ready starts now
+			await this.db.update(users).set({ queueJoinedAt: this.waitingSinceNowIfReady() }).where(eq(users.id, user.id));
+		}
+	}
+	// Value of queueJoinedAt for a player in no queue: they wait from now on if they are ready, not at all otherwise.
+	public waitingSinceNowIfReady() {
+		return sql<number | null>`CASE WHEN ${users.ready} THEN ${Date.now()} ELSE NULL END`;
+	}
+	// To call after any change of the "ready" state. Out of a queue, the waiting time starts when the
+	// player becomes ready and is dropped when they no longer are; in a queue it is the one of the queue.
+	public async syncReadyWaiting() {
+		await this.db
+			.update(users)
+			.set({ queueJoinedAt: null })
+			.where(and(isNull(users.queueGameModeId), eq(users.ready, false), isNotNull(users.queueJoinedAt)));
+		await this.db
+			.update(users)
+			.set({ queueJoinedAt: Date.now() })
+			.where(and(isNull(users.queueGameModeId), eq(users.ready, true), isNull(users.queueJoinedAt)));
 	}
 	// A player who leaves the Panama (seated on a table, or gone) no longer waits in a queue.
 	private async leaveQueue(userId: number) {
@@ -50,7 +70,8 @@ export class GameService {
 				.where(and(eq(tablesUsers.tableId, (await this.getPanamaTable()).table.id), eq(tablesUsers.userId, userId)));
 		}
 	}
-	private async addUserToTableWithTeamName(user: User, tableId: number, teamName: string, forceAssign: boolean) {
+	// Returns false when the player already sits on a table and was left there.
+	private async addUserToTableWithTeamName(user: User, tableId: number, teamName: string, forceAssign: boolean): Promise<boolean> {
 		const currentUserTables = await this.getCurrentTablesFromUser(user);
 		if (forceAssign || currentUserTables.length == 0) {
 			await this.db
@@ -61,7 +82,9 @@ export class GameService {
 					team: teamName,
 				})
 				.returning();
+			return true;
 		}
+		return false;
 	}
 
 	public async removeDisconnectedUsers() {
@@ -150,6 +173,7 @@ export class GameService {
 			.leftJoin(users, eq(tablesUsers.userId, users.id))
 			.where(sql`${tables.finishedAt} IS NULL`);
 		const map = new Map<number, FullTable>();
+		const now = Date.now();
 
 		for (const row of rows) {
 			const table = row.table;
@@ -183,6 +207,9 @@ export class GameService {
 					...user,
 					token: null,
 					password: null,
+					...(table.panama && user.queueJoinedAt
+						? { waitingSeconds: Math.max(0, Math.floor((now - user.queueJoinedAt) / 1000)) }
+						: {}),
 				});
 			}
 		}
@@ -411,8 +438,9 @@ export class GameService {
 
 		for (const team of table.teams) {
 			for (const player of team.users) {
-				await this.addUserToTable(player, (await this.getPanamaTable()).table.id);
+				// not ready first: back in the Panama, the player waits only once they say they are ready again
 				await this.db.update(users).set({ ready: false }).where(eq(users.id, player.id));
+				await this.addUserToTable(player, (await this.getPanamaTable()).table.id);
 			}
 		}
 	}

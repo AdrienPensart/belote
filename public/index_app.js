@@ -68,12 +68,48 @@ angular.module('meltdownApp', [])
         vm.refreshTables();
       }, () => vm.refreshTables());
     };
-    // time spent in the queue: "<1 min", "12 min", "1h05"
+    // time spent waiting, by a player of a queue or of the Panama: "<1 min", "12 min", "1h05"
     vm.waitLabel = function (player) {
-      const minutes = Math.floor((player.waitingSeconds || 0) / 60);
+      if (player.waitingSeconds == null) return '';
+      const minutes = Math.floor(player.waitingSeconds / 60);
       if (minutes < 1) return '<1 min';
       if (minutes < 60) return minutes + ' min';
       return Math.floor(minutes / 60) + 'h' + String(minutes % 60).padStart(2, '0');
+    };
+    // Sort of the Panama table, chosen by clicking a column header (again: reversed order).
+    // No column chosen: the player first, then the others by pseudo.
+    vm.panamaSort = { column: null, reverse: false };
+    const panamaSortKeys = {
+      select: (user) => (vm.pseudosSelected.indexOf(user.pseudo) !== -1 ? 0 : 1),
+      pseudo: () => 0,
+      tarot: (user) => (user.canPlayTarot ? 0 : 1),
+      twoTables: (user) => (user.canPlayTwoTables ? 0 : 1),
+      // not ready, then ready; each from the shortest wait to the longest
+      ready: (user) => (user.ready ? 1e9 : 0) + (user.waitingSeconds || 0),
+      // by queue name, then from the shortest wait to the longest; players in no queue last
+      queue: (user) => (user.queueGameModeId ? vm.queueName(user.queueGameModeId) + ' ' + String(user.waitingSeconds || 0).padStart(9, '0') : '\uffff'),
+    };
+    vm.sortPanamaUsers = function (users) {
+      const key = panamaSortKeys[vm.panamaSort.column];
+      const direction = vm.panamaSort.reverse ? -1 : 1;
+      users.sort((a, b) => {
+        if (!key) {
+          if (a.pseudo === vm.user.pseudo) return -1;
+          if (b.pseudo === vm.user.pseudo) return 1;
+          return a.pseudo.localeCompare(b.pseudo);
+        }
+        const keyA = key(a);
+        const keyB = key(b);
+        const order = keyA < keyB ? -1 : keyA > keyB ? 1 : a.pseudo.localeCompare(b.pseudo);
+        return direction * order;
+      });
+    };
+    vm.sortPanamaBy = function (table, column) {
+      vm.panamaSort = { column, reverse: vm.panamaSort.column === column && !vm.panamaSort.reverse };
+      vm.sortPanamaUsers(table.users);
+    };
+    vm.panamaSortMark = function (column) {
+      return vm.panamaSort.column !== column ? '' : vm.panamaSort.reverse ? ' ▼' : ' ▲';
     };
     // why the vote buttons are greyed out
     vm.voteClosedHint = function (queue) {
@@ -152,11 +188,7 @@ angular.module('meltdownApp', [])
           }
           const readyCount = users.filter(u => u.ready).length;
           if (fullTable.table.panama) {
-            users.sort((a, b) => {
-              if (a.pseudo === vm.user.pseudo) return -1;
-              if (b.pseudo === vm.user.pseudo) return 1;
-              return a.pseudo.localeCompare(b.pseudo);
-            });
+            vm.sortPanamaUsers(users);
           }
           // partners can be exchanged on a table played in teams of two, until a score is recorded
           const myTeam = fullTable.teams.find((team) => team.users.some((elem) => elem.pseudo === vm.user.pseudo));

@@ -18,9 +18,13 @@ export type InsertGameMode = typeof gameModes.$inferInsert;
 export type Table = typeof tables.$inferSelect;
 export type InsertTable = typeof tables.$inferInsert;
 
+// waitingSeconds: only for the players of the Panama, time spent waiting in their queue, or as a
+// "ready" player when they are in none (absent when not ready). Computed by the server, so it does not depend on the viewer's clock.
+export type TableUserView = User & { waitingSeconds?: number };
+
 export type Team = {
 	name: string;
-	users: User[];
+	users: TableUserView[];
 };
 
 export type FullTable = {

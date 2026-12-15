@@ -115,21 +115,21 @@
 			<table class="tables">
 				<thead>
 					<tr>
-						<th style="width: 30px">
+						<th style="width: 30px" ng-class="{'sortable': table.panama}" ng-click="vm.sortPanamaBy(table, 'select')">
 							<input
 								type="checkbox"
 								title="Sélectionner / désélectionner tous les joueurs de cette table"
 								ng-if="table.users.length"
 								ng-checked="vm.allSelected(table)"
-								ng-click="vm.toggleAllUsers(table, $event.target.checked)"
-							/>
+								ng-click="vm.toggleAllUsers(table, $event.target.checked); $event.stopPropagation()"
+							/>{{vm.panamaSortMark(table, 'select')}}
 						</th>
-						<th>Joueur</th>
+						<th ng-class="{'sortable': table.panama}" ng-click="vm.sortPanamaBy(table, 'pseudo')">Joueur{{vm.panamaSortMark(table, 'pseudo')}}</th>
 						<th ng-if="!table.panama">Equipe</th>
-						<th>Tarot</th>
-						<th>Deux tables</th>
-						<th>Prêt</th>
-						<th ng-if="table.panama">File</th>
+						<th ng-class="{'sortable': table.panama}" ng-click="vm.sortPanamaBy(table, 'tarot')">Tarot{{vm.panamaSortMark(table, 'tarot')}}</th>
+						<th ng-class="{'sortable': table.panama}" ng-click="vm.sortPanamaBy(table, 'twoTables')">Deux tables{{vm.panamaSortMark(table, 'twoTables')}}</th>
+						<th ng-class="{'sortable': table.panama}" ng-click="vm.sortPanamaBy(table, 'ready')">Prêt{{vm.panamaSortMark(table, 'ready')}}</th>
+						<th ng-if="table.panama" class="sortable" ng-click="vm.sortPanamaBy(table, 'queue')">File{{vm.panamaSortMark(table, 'queue')}}</th>
 						<th ng-if="!table.panama">Fini</th>
 						<th ng-if="table.panama">Quitter</th>
 					</tr>
@@ -149,8 +149,12 @@
 						<td ng-if="user.canPlayTarot" ng-click="vm.canPlayTarot(user.pseudo, false)" style="cursor: pointer">✅</td>
 						<td ng-if="!user.canPlayTwoTables" ng-click="vm.canPlayTwoTables(user.pseudo, true)" style="cursor: pointer">❌</td>
 						<td ng-if="user.canPlayTwoTables" ng-click="vm.canPlayTwoTables(user.pseudo, false)" style="cursor: pointer">✅</td>
-						<td ng-if="!user.ready" ng-click="vm.ready(user.pseudo, true)" style="cursor: pointer">❌</td>
-						<td ng-if="user.ready" ng-click="vm.ready(user.pseudo, false)" style="cursor: pointer">✅</td>
+						<td ng-if="!user.ready" ng-click="vm.ready(user.pseudo, true)" style="cursor: pointer">
+							❌ <span class="queue-wait" ng-if="table.panama" title="Temps passé dans la file">{{vm.waitLabel(user)}}</span>
+						</td>
+						<td ng-if="user.ready" ng-click="vm.ready(user.pseudo, false)" style="cursor: pointer">
+							✅ <span class="queue-wait" ng-if="table.panama" title="{{vm.queueOf(user) ? 'Temps passé dans la file' : 'Prêt depuis'}}">{{vm.waitLabel(user)}}</span>
+						</td>
 						<td ng-if="table.panama">
 							<select
 								class="queue-select"
@@ -161,7 +165,6 @@
 							>
 								<option value="">-</option>
 							</select>
-							<span class="queue-wait" title="Temps passé dans la file">{{vm.waitLabel(user)}}</span>
 							<span class="queue-vote-buttons" ng-if="vm.queueOf(user)">
 								<button
 									type="button"
