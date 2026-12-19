@@ -37,7 +37,13 @@
 	var HOLD_CARD = 550;
 	var HOLD_BID = 700;
 	var HOLD_TRICK = 1500;
-	var COLLECT = 380;
+	var COLLECT = 650;
+	// dealing: time between two packets of cards, between two cards of a packet, and of one flight
+	var DEAL_PACKET = 170;
+	var DEAL_CARD = 45;
+	var DEAL_FLIGHT = 320;
+	// flight of a card from its player to the middle of the table
+	var PLAY_FLIGHT = 420;
 
 	var token = (localStorage.getItem('token') || '').trim();
 	var tableId = parseInt(new URLSearchParams(location.search).get('tableId') || '', 10);
@@ -45,6 +51,17 @@
 	var felt = document.getElementById('felt');
 	var mine = document.getElementById('mine');
 	var overlayRoot = document.getElementById('overlay');
+
+	// The dealer's token, as on a card table: a white disc with a notched rim, put next to the
+	// name of the player who dealt the cards.
+	var DEALER_TOKEN =
+		'<span class="pl-dealer" role="img" aria-label="Donneur" title="Donneur : a distribué les cartes">' +
+		'<svg viewBox="0 0 32 32" aria-hidden="true">' +
+		'<circle cx="16" cy="16" r="15" fill="#fbf7ea" stroke="#1b1b1b" stroke-width="1.5"/>' +
+		'<circle cx="16" cy="16" r="12.6" fill="none" stroke="#b3202f" stroke-width="2.6" stroke-dasharray="4.4 5.5"/>' +
+		'<circle cx="16" cy="16" r="9.6" fill="#fbf7ea" stroke="#c9a227" stroke-width="1"/>' +
+		'<text x="16" y="20.6" text-anchor="middle" font-family="Georgia, serif" font-size="13" font-weight="700" fill="#1b1b1b">D</text>' +
+		'</svg></span>';
 	var toasts = document.getElementById('toasts');
 
 	// the view on screen, and those waiting to be
@@ -54,6 +71,13 @@
 	// the complete trick held on the table before it is collected
 	var heldTrick = null;
 	var collecting = false;
+	// the cards being dealt: { start, round (1: three then two cards each, 2: the rest after
+	// someone took), first (seat served first), step (1 or 3: next seat served), fresh (cards
+	// that just came into the hand of the viewer), duration }
+	var dealing = null;
+	// when each card of the trick on the table was played, by card
+	var playedAt = {};
+	var dealSeats = { first: 0, step: 1 };
 	var sending = false;
 	var overlay = null; // 'summary' | 'sheet' | 'lastTrick' | 'menu' | null
 	var summarySeenRev = -1;
@@ -95,6 +119,52 @@
 			setTimeout(resolve, ms);
 		});
 	}
+	// Whether `view` comes right after cards were dealt, and which round of the deal it was.
+	function dealRound(previous, view) {
+		var game = view.game;
+		if (!previous || !game) return 0;
+		var total = function (counts) {
+			return counts.reduce(function (sum, count) { return sum + count; }, 0);
+		};
+		var cards = total(game.handCounts);
+		var before = previous.game;
+		if (cards === 20 && game.cardReturned && game.bids.length === 0) {
+			return !before || before.dealNumber !== game.dealNumber || before.passedDeals !== game.passedDeals || total(before.handCounts) !== 20 ? 1 : 0;
+		}
+		if (cards === 32 && before && before.dealNumber === game.dealNumber && total(before.handCounts) === 20) return 2;
+		return 0;
+	}
+
+	// Starts the animation of a deal: the cards leave the deck in the middle of the table, by
+	// packets, one player after the other from the one next to the dealer. Returns how long it lasts.
+	function startDealing(previous, view, round) {
+		var game = view.game;
+		if (round === 1) {
+			// the first to speak is the player served first, next to the dealer
+			dealSeats = { first: game.request.position, step: (game.request.position - game.dealer + 4) % 4 === 3 ? 3 : 1 };
+		}
+		var before = previous.game && round === 2 ? previous.game.hand : [];
+		var passes = round === 1 ? 2 : 1;
+		dealing = {
+			start: Date.now(),
+			round: round,
+			first: dealSeats.first,
+			step: dealSeats.step,
+			fresh: game.hand.filter(function (card) { return before.indexOf(card) === -1; }),
+			duration: passes * 4 * DEAL_PACKET + 2 * DEAL_CARD + DEAL_FLIGHT + 150,
+		};
+		return dealing.duration;
+	}
+
+	// When the `index`-th card dealt to `seat` in this round leaves the deck, as the style of its
+	// animation. A page redrawn while the cards fly goes on where the animation was.
+	function dealStyle(seat, index) {
+		var turn = ((seat - dealing.first) * dealing.step + 16) % 4;
+		var second = dealing.round === 1 && index >= 3;
+		var delay = ((second ? 4 : 0) + turn) * DEAL_PACKET + (second ? index - 3 : index) * DEAL_CARD;
+		return 'animation-delay:' + (delay - (Date.now() - dealing.start)) + 'ms';
+	}
+
 	function toast(text, kind) {
 		var element = document.createElement('div');
 		element.className = 'pl-toast ' + (kind || '');
@@ -288,6 +358,15 @@
 			var hold = Promise.resolve();
 			shown = view;
 			announce(previous, view);
+			var round = speed === 1 ? dealRound(previous, view) : 0;
+			if (round) {
+				hold = wait(startDealing(previous, view, round)).then(function () {
+					dealing = null;
+				});
+				render();
+				hold.then(step);
+				return;
+			}
 			if (!first && (game.lastEvent === 'trickWon' || game.lastEvent === 'dealEnded') && game.lastTrick) {
 				// the fourth card falls, the trick stays a moment, then goes to who won it
 				heldTrick = game.lastTrick;
@@ -304,8 +383,10 @@
 					});
 			} else {
 				render();
-				if (queue.length) {
-					hold = wait((game && game.trick ? HOLD_CARD : HOLD_BID) * speed);
+				// every card and every bid stays long enough to be seen, even when the next one is
+				// already there: the moves of the bots arrive together, one message each
+				if (!first) {
+					hold = wait((game.trick ? HOLD_CARD : HOLD_BID) * speed);
 				}
 			}
 			hold.then(step);
@@ -399,18 +480,26 @@
 		var classes = ['pl-seat', place, 'team-' + esc(player.team)];
 		if (isTurn) classes.push('turn');
 		if (!player.connected && !player.bot) classes.push('away');
+		// the trick held on the table is going to this player
+		var winsTrick = !!heldTrick && heldTrick.master === seat;
+		if (winsTrick) classes.push('wins');
 		var html = '<div class="' + classes.join(' ') + '" data-seat="' + seat + '">';
 		html += '<div class="pl-badge">';
 		html += '<span class="team-dot team-' + esc(player.team) + '"></span>';
 		html += '<span class="name">' + esc(player.pseudo) + '</span>';
-		if (game && game.dealer === seat) html += '<span class="chip dealer" title="Donneur">D</span>';
+		if (game && game.dealer === seat) html += DEALER_TOKEN;
 		if (game && game.taker === seat) html += '<span class="chip taker" title="Preneur">' + SUITS[game.trump].symbol + '</span>';
 		if (player.bot) html += '<span class="chip bot" title="Le bot joue pour ce joueur">🤖</span>';
 		html += '</div>';
 		if (game && !compact) {
 			var count = game.handCounts[seat];
 			html += '<div class="pl-backs" aria-label="' + count + ' cartes">';
-			for (var i = 0; i < count; i++) html += '<span class="back"></span>';
+			// cards being dealt fly in from the deck: the whole hand, or what was added to it
+			var dealt = dealing ? (dealing.round === 1 ? count : count - 5) : 0;
+			for (var i = 0; i < count; i++) {
+				var order = i - (count - dealt);
+				html += order >= 0 ? '<span class="back dealt" style="' + dealStyle(seat, order) + '"></span>' : '<span class="back"></span>';
+			}
 			html += '</div>';
 		}
 		if (!player.connected && !player.bot && seat !== view.me) {
@@ -423,6 +512,7 @@
 				? '<button type="button" class="pl-mini" data-action="bot-off" data-seat="' + seat + '" title="Admin : rendre la main à ce joueur">Rendre la main</button>'
 				: '<button type="button" class="pl-mini" data-action="bot-on" data-seat="' + seat + '" title="Admin : le bot joue à la place de ce joueur">🤖 bot</button>';
 		}
+		if (winsTrick) html += '<span class="pl-won-tag">' + (seat === view.me ? 'Tu remportes le pli' : 'Remporte le pli') + '</span>';
 		html += bubbleHtml(view, seat);
 		html += '</div>';
 		return html;
@@ -453,22 +543,35 @@
 		html += '<div class="pl-center">';
 		if (trick && trick.plays.length) {
 			var winner = heldTrick ? placeOf(view, heldTrick.master) : null;
-			html += '<div class="pl-trick' + (collecting ? ' collect to-' + winner : '') + '">';
-			var previous = renderFelt.lastPlays || [];
+			// a complete trick: its best card stands out and arrows point at who takes it, then
+			// the four cards gather and slide to that player
+			if (heldTrick && !collecting) html += '<div class="pl-win-arrow to-' + winner + '" aria-hidden="true"><i></i><i></i><i></i></div>';
+			html += '<div class="pl-trick' + (heldTrick ? ' won' : '') + (collecting ? ' collect to-' + winner : '') + '">';
+			// a card that was not on the table at the last drawing has just been played: it flies
+			// from its player. The time it left is kept, so that the flight goes on when the page
+			// is drawn again meanwhile (it is, as soon as the move is settled).
+			var previous = renderFelt.lastPlays;
+			var now = Date.now();
 			trick.plays.forEach(function (play, index) {
 				var place = placeOf(view, play.position);
-				var isNew = previous.indexOf(play.card) === -1;
+				if (previous && previous.indexOf(play.card) === -1) playedAt[play.card] = now;
+				var flown = play.card in playedAt ? now - playedAt[play.card] : PLAY_FLIGHT;
+				var isNew = flown < PLAY_FLIGHT;
 				var isMaster = trick.master === play.position && trick.plays.length > 1;
-				html += '<div class="pl-slot ' + place + (isNew ? ' drop' : '') + (isMaster ? ' master' : '') + '" style="z-index:' + (index + 1) + '">' + cardHtml(play.card) + '</div>';
+				html += '<div class="pl-slot ' + place + (isNew ? ' drop' : '') + (isMaster ? ' master' : '') + '" style="z-index:' + (index + 1) + (isNew ? ';animation-delay:-' + flown + 'ms' : '') + '">' + cardHtml(play.card) + '</div>';
 			});
 			html += '</div>';
 			renderFelt.lastPlays = trick.plays.map(function (play) { return play.card; });
 		} else {
 			renderFelt.lastPlays = [];
+			playedAt = {};
 			if (game.cardReturned) {
 				html +=
 					'<div class="pl-auction"><div class="pl-deck"><span class="back"></span><span class="back"></span><span class="back"></span></div>' +
-					'<div class="pl-returned">' + cardHtml(game.cardReturned) + '<span class="caption">Retourne</span></div></div>';
+					'<div class="pl-returned' + (dealing ? ' dealt' : '') + '"' +
+					// turned over once everybody has their five cards
+					(dealing ? ' style="animation-delay:' + (dealing.duration - 450 - (Date.now() - dealing.start)) + 'ms"' : '') +
+					'>' + cardHtml(game.cardReturned) + '<span class="caption">Retourne</span></div></div>';
 			} else if (game.request.kind === 'deal' && settled()) {
 				html += '<div class="pl-waiting">' + (game.over ? 'Partie terminée' : 'Donne terminée') + '</div>';
 			}
@@ -528,9 +631,14 @@
 		var choosing = myTurn && game.request.kind === 'play' && !bot;
 		var hand = sortHand(game.hand, game.trump);
 		html += '<div class="pl-hand' + (choosing ? ' choosing' : '') + '" style="--n:' + hand.length + '">';
+		var dealtCards = 0;
 		hand.forEach(function (card) {
 			var legal = choosing && game.request.choices.indexOf(card) !== -1;
-			html += cardHtml(card, choosing ? (legal ? 'ok' : 'no') : '', 'button').replace('<button ', '<button ' + (legal ? '' : 'disabled '));
+			var fresh = dealing && dealing.fresh.indexOf(card) !== -1;
+			html += cardHtml(card, (choosing ? (legal ? 'ok' : 'no') : '') + (fresh ? ' dealt' : ''), 'button').replace(
+				'<button ',
+				'<button ' + (legal ? '' : 'disabled ') + (fresh ? 'style="' + dealStyle(me, dealtCards++) + '" ' : ''),
+			);
 		});
 		html += '</div>';
 		mine.innerHTML = html;
