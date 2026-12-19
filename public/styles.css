@@ -747,14 +747,23 @@ a:hover {
 
 .queue_row__count {
 	color: var(--text-primary);
+	/* pushes the votes and the buttons to the right of the row */
+	margin-right: auto;
 }
 
 .queue_row__players {
-	flex: 1;
+	/* a line of its own under the title, one player per line: a long queue stays readable on a phone */
+	order: 1;
+	flex: 0 0 100%;
 	min-width: 0;
 	font-size: 12px;
+	line-height: 1.5;
 	color: var(--text-secondary);
 	overflow-wrap: anywhere;
+}
+
+.queue_row__player {
+	display: block;
 }
 
 .queue_row__votes {

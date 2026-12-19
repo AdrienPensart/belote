@@ -49,13 +49,13 @@
 					>{{queue.players.length}}/{{queue.minTables * queue.tableSize}}</span
 				>
 				<span class="queue_row__players">
-					<span ng-repeat="player in queue.players"
+					<span class="queue_row__player" ng-repeat="player in queue.players"
 						><span
 							class="queue_player"
 							ng-class="{'queue_player--me': player.pseudo == ctrl.user.pseudo, 'queue_player--start': player.vote === 'start', 'queue_player--wait': player.vote === 'wait'}"
 							title="Dans la file depuis {{ctrl.waitLabel(player)}}"
 							>{{player.pseudo}} ({{ctrl.waitLabel(player)}})</span
-						>{{$last ? '' : ', '}}</span
+						></span
 					>
 				</span>
 				<span
