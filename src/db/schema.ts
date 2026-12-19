@@ -108,3 +108,26 @@ export const rounds = sqliteTable('rounds', {
 export function lower(email: AnySQLiteColumn): SQL {
 	return sql`lower(${email})`;
 }
+
+// ======================================================================
+// CARD GAMES TABLE
+// ======================================================================
+// The belote game played online on a table, one at most. The cards are never stored: the engine
+// deals the same ones from the same seed, so the game is its seed and every answer given since
+// (see src/engine/engine.ts).
+export const cardGames = sqliteTable('card_games', {
+	tableId: integer('table_id')
+		.primaryKey()
+		.references(() => tables.id, { onDelete: 'cascade' }),
+
+	seed: text('seed').notNull(),
+	// Seat served first in the first deal.
+	firstSeat: integer('first_seat').notNull(),
+	// User id of each seat: North, East, South, West. Partners face each other.
+	seats: text('seats', { mode: 'json' }).$type<number[]>().notNull(),
+	// `pass`, `take`, a color, a card or `deal`, oldest first.
+	answers: text('answers', { mode: 'json' }).$type<string[]>().notNull(),
+	// Seats the bot of the engine plays for.
+	bots: text('bots', { mode: 'json' }).$type<number[]>().notNull(),
+	createdAt: integer('created_at').notNull(),
+});

@@ -3,6 +3,18 @@ import { shuffleArray } from './helpers';
 
 export const TEAMS = ['red', 'black', 'orange', 'blue', 'green'];
 
+// The score sheet (rounds.scoreTeam1 / scoreTeam2) has always called the black team "team 1".
+// Teams are listed in that order everywhere, so that the first one is the team of `scoreTeam1`.
+const scoreRank = (name: string | null): number => (name === 'black' ? -1 : TEAMS.indexOf(name ?? '') === -1 ? TEAMS.length : TEAMS.indexOf(name ?? ''));
+
+export function compareScoreTeams(a: string | null, b: string | null): number {
+	return scoreRank(a) - scoreRank(b);
+}
+
+export function sortScoreTeams<T extends { name: string }>(teams: T[]): T[] {
+	return teams.sort((a, b) => compareScoreTeams(a.name, b.name));
+}
+
 export async function generateFullTables(tables: FullTable[], gameModes: GameMode[]) {
 	// players waiting in the queue of a game mode are seated by their queue, not by this global distribution
 	let readyUsers = tables

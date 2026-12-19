@@ -12,9 +12,9 @@ import {
 	InsertRound,
 } from '../db/schema.types';
 import { DrizzleSqliteDODatabase } from 'drizzle-orm/durable-sqlite';
-import { users, tables, tablesUsers, gameModes, rounds } from '../db/schema'; // your schema file
+import { users, tables, tablesUsers, gameModes, rounds, cardGames } from '../db/schema'; // your schema file
 import { and, eq, sql, asc, isNull, isNotNull } from 'drizzle-orm';
-import { generateFullTables, TEAMS } from '../table';
+import { compareScoreTeams, generateFullTables, sortScoreTeams, TEAMS } from '../table';
 
 export class SwapPartnerError extends Error {}
 
@@ -218,6 +218,7 @@ export class GameService {
 
 		for (const ft of result) {
 			if (!ft.table.panama) {
+				sortScoreTeams(ft.teams);
 				const scoreRows = await this.db
 					.select({ s1: sql<number>`COALESCE(SUM(${rounds.scoreTeam1}), 0)`, s2: sql<number>`COALESCE(SUM(${rounds.scoreTeam2}), 0)` })
 					.from(rounds)
@@ -279,7 +280,8 @@ export class GameService {
 		if (myTeam.users.length !== 2) {
 			throw new SwapPartnerError('this table is not played with partners');
 		}
-		if ((await this.getRounds(tableId)).length > 0) {
+		const cardGame = await this.db.select({ tableId: cardGames.tableId }).from(cardGames).where(eq(cardGames.tableId, tableId)).get();
+		if (cardGame || (await this.getRounds(tableId)).length > 0) {
 			throw new SwapPartnerError('the game has started: partners can no longer be exchanged');
 		}
 		const partner = myTeam.users.find((player) => player.id !== user.id)!;
@@ -389,6 +391,7 @@ export class GameService {
 				.from(rounds)
 				.where(eq(rounds.tableId, entry.table.id))
 				.all();
+			sortScoreTeams(entry.teams);
 			result.push({
 				...entry,
 				scoreTeam1: roundRows[0]?.s1 ?? 0,
@@ -448,6 +451,7 @@ export class GameService {
 		const fullTables = await this.getTables();
 		const table = fullTables.filter((fullTable) => fullTable.table.id == tableId)[0];
 		await this.db.delete(tablesUsers).where(and(eq(tablesUsers.tableId, tableId)));
+		await this.db.delete(cardGames).where(eq(cardGames.tableId, tableId));
 		await this.db.delete(tables).where(and(eq(tables.id, tableId)));
 
 		for (const team of table.teams) {
@@ -619,6 +623,10 @@ export class GameService {
 				history.team1Name = playerTeam;
 			} else if (playerTeam && playerTeam !== history.team1Name && !history.team2Name) {
 				history.team2Name = playerTeam;
+				// scoreTeam1 is the score of the first team in score order, not of the first player read
+				if (compareScoreTeams(history.team1Name, history.team2Name) > 0) {
+					[history.team1Name, history.team2Name] = [history.team2Name, history.team1Name];
+				}
 			}
 			history.players.push({
 				pseudo: (row as any).playerPseudo,

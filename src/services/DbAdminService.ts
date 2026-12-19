@@ -5,7 +5,8 @@ export const BACKUP_FORMAT = 'belote-backup';
 export const BACKUP_VERSION = 1;
 
 // Never shown in the online explorer (they are still part of backups, which need them to restore accounts).
-const MASKED_COLUMNS = ['password', 'token'];
+// The seed of a card game deals its cards: whoever reads it knows every hand.
+const MASKED_COLUMNS = ['password', 'token', 'seed'];
 const MAX_PAGE_SIZE = 500;
 
 type SqlValue = string | number | null | ArrayBuffer;

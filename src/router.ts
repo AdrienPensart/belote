@@ -2,6 +2,7 @@ import type { MyDurableObject } from './durable';
 import { User } from './db/schema.types';
 import { QueueError } from './services/QueueService';
 import { SwapPartnerError } from './services/GameService';
+import { CardGameError } from './services/CardGameService';
 
 const success = {
 	status: 200,
@@ -42,7 +43,12 @@ export async function handleRequest(request: Request, stub: MyDurableObject): Pr
 	let user: User = userOrResponse;
 	switch (url.pathname) {
 		case '/socket': {
-			return stub.acceptSocket();
+			// the game page of a table asks for the game of that table too
+			const tableId = parseInt(url.searchParams.get('tableId') ?? '');
+			if (!Number.isNaN(tableId) && (user.admin || (await stub.isUserOnTable(tableId, user.pseudo)))) {
+				return await stub.acceptSocket({ userId: user.id, tableId });
+			}
+			return await stub.acceptSocket();
 		}
 		case '/me': {
 			return new Response(JSON.stringify(user));
@@ -150,6 +156,51 @@ export async function handleRequest(request: Request, stub: MyDurableObject): Pr
 				return new Response('ok', { status: 200 });
 			}
 			return new Response(JSON.stringify({ message: 'method not allowed' }), { status: 405 });
+		}
+		case '/table/game':
+		case '/table/game/start':
+		case '/table/game/play':
+		case '/table/game/bot':
+		case '/table/game/finish': {
+			const tableId = parseInt(url.searchParams.get('tableId') ?? '');
+			if (Number.isNaN(tableId)) {
+				return new Response(JSON.stringify({ message: 'missing tableId' }), { status: 400 });
+			}
+			// an admin may watch a table and call the bots, without seeing any hand
+			if (!user.admin && !(await stub.isUserOnTable(tableId, user.pseudo))) {
+				return new Response(JSON.stringify({ message: 'not on this table' }), { status: 403 });
+			}
+			const action = url.pathname.slice('/table/game'.length);
+			if ((action === '') !== (request.method === 'GET')) {
+				return new Response(JSON.stringify({ message: 'method not allowed' }), { status: 405 });
+			}
+			try {
+				switch (action) {
+					case '':
+						return new Response(JSON.stringify(await stub.getGameView(tableId, user)), success);
+					case '/start':
+						return new Response(JSON.stringify({ views: await stub.startGame(tableId, user) }), success);
+					case '/play': {
+						const body: { answer: string } = await request.json();
+						if (typeof body.answer !== 'string') {
+							return new Response(JSON.stringify({ message: 'missing answer' }), { status: 400 });
+						}
+						return new Response(JSON.stringify({ views: await stub.playGame(tableId, user, body.answer) }), success);
+					}
+					case '/bot': {
+						const body: { seat: number; on: boolean } = await request.json();
+						return new Response(JSON.stringify({ views: await stub.setGameBot(tableId, user, body.seat, body.on === true) }), success);
+					}
+					default: {
+						const winner = await stub.finishGame(tableId, user);
+						await stub.notifyAll(`table finished`);
+						return new Response(JSON.stringify({ winner }), success);
+					}
+				}
+			} catch (e) {
+				if (!(e instanceof CardGameError)) throw e;
+				return new Response(JSON.stringify({ message: e.message }), { status: e.status });
+			}
 		}
 		case '/table/settings': {
 			const tableIdParam = url.searchParams.get('tableId');

@@ -46,6 +46,9 @@
 				<button type="button" id="disclaimer-accept">J'accepte</button>
 				<button type="button" id="disclaimer-leave" class="secondary_background">Quitter</button>
 			</div>
+			<div class="button_container" id="disclaimer-back" hidden>
+				<button type="button" onclick="window.location.href = '/'">Retour</button>
+			</div>
 		</div>
 
 		<style>
@@ -81,6 +84,11 @@
 				if (!token) {
 					window.location.href = '/login';
 					return;
+				}
+				// Opened from the footer by a player who already accepted: only to be read again.
+				if (new URLSearchParams(window.location.search).has('read')) {
+					document.getElementById('disclaimer-accept').parentElement.hidden = true;
+					document.getElementById('disclaimer-back').hidden = false;
 				}
 				function call(path, method) {
 					return fetch(path, { method: method, headers: { Authorization: token } });

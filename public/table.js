@@ -137,7 +137,7 @@ angular.module('meltdownApp', [])
             // Extract team names - ensure black is always team1 (left), red is team2 (right)
             var teams = fullTable.teams;
             if (teams.length >= 2) {
-                var blackIdx = teams[0].name === 'black' ? 0 : 1;
+                var blackIdx = vm.team1Index(teams);
                 var redIdx = 1 - blackIdx;
                 vm.team1Name = teams[blackIdx].name;
                 vm.team2Name = teams[redIdx].name;
@@ -156,6 +156,12 @@ angular.module('meltdownApp', [])
 
             vm.refreshRounds();
             vm.connectWebsocket();
+        };
+
+        // Which of the first two teams is "team 1" of the score sheet: black, else the first one
+        // (the server lists the teams in that order).
+        vm.team1Index = function (teams) {
+            return teams[1].name === 'black' ? 1 : 0;
         };
 
         // Refresh rounds from backend
@@ -184,8 +190,9 @@ angular.module('meltdownApp', [])
                 }
                 var teams = resp.data.teams;
                 if (teams.length >= 2) {
-                    vm.team1Players = teams[0].users.map(function (u) { return u.pseudo; });
-                    vm.team2Players = teams[1].users.map(function (u) { return u.pseudo; });
+                    var blackIdx = vm.team1Index(teams);
+                    vm.team1Players = teams[blackIdx].users.map(function (u) { return u.pseudo; });
+                    vm.team2Players = teams[1 - blackIdx].users.map(function (u) { return u.pseudo; });
                 }
                 vm.refreshRounds();
             }).catch(function (err) {

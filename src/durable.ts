@@ -9,6 +9,11 @@ import { migrate } from 'drizzle-orm/durable-sqlite/migrator';
 import migrations from '../drizzle/migrations';
 import * as schema from './db/schema';
 import { handleRequest } from './router';
+import { CardGameService, GameStep, GameView } from './services/CardGameService';
+
+// What a socket opened by the game page remembers across hibernation: who watches which table.
+type GameSocket = { userId: number; tableId: number };
+const tableTag = (tableId: number) => `table:${tableId}`;
 
 const REPEAT_ALARM_TIMER = 3600000;
 export class MyDurableObject extends DurableObject<Env> {
@@ -18,6 +23,7 @@ export class MyDurableObject extends DurableObject<Env> {
 	userService: UserService;
 	dbAdminService: DbAdminService;
 	queueService: QueueService;
+	cardGameService: CardGameService;
 	constructor(ctx: DurableObjectState, env: Env) {
 		super(ctx, env);
 		this.storage = ctx.storage;
@@ -26,6 +32,7 @@ export class MyDurableObject extends DurableObject<Env> {
 		this.userService = new UserService(this.db);
 		this.dbAdminService = new DbAdminService(this.storage);
 		this.queueService = new QueueService(this.db, this.gameService);
+		this.cardGameService = new CardGameService(this.db, this.gameService);
 		ctx.blockConcurrencyWhile(async () => {
 			await this._migrate();
 			// hourly cleanup of users whose session expired
@@ -339,20 +346,110 @@ export class MyDurableObject extends DurableObject<Env> {
 	async fetch(request: Request): Promise<Response> {
 		return handleRequest(request, this);
 	}
-	acceptSocket(): Response {
+	// ----- the belote game played online on a table (see services/CardGameService.ts) -----
+
+	// Users who have the game page of this table open.
+	private gameSockets(tableId: number, except?: WebSocket): { socket: WebSocket; userId: number }[] {
+		return this.ctx
+			.getWebSockets(tableTag(tableId))
+			.filter((socket) => socket !== except)
+			.map((socket) => ({ socket, userId: (socket.deserializeAttachment() as GameSocket | null)?.userId ?? -1 }));
+	}
+	private connectedUserIds(tableId: number, except?: WebSocket): Set<number> {
+		return new Set(this.gameSockets(tableId, except).map((gameSocket) => gameSocket.userId));
+	}
+	// Sends every player watching the table what they may see of it: after each of `steps`, so that
+	// the page can show the cards falling one by one, or as it stands now.
+	async pushGame(tableId: number, steps?: GameStep[], except?: WebSocket) {
+		const gameSockets = this.gameSockets(tableId, except);
+		if (gameSockets.length === 0 || steps?.length === 0) {
+			return;
+		}
+		const viewers = [...new Set(gameSockets.map((gameSocket) => gameSocket.userId))];
+		let views: Map<number, GameView[]>;
+		try {
+			views = await this.cardGameService.views(tableId, viewers, this.connectedUserIds(tableId, except), steps);
+		} catch (e) {
+			// the table is gone: the pages find out when they ask for it
+			return;
+		}
+		for (const { socket, userId } of gameSockets) {
+			for (const view of views.get(userId) ?? []) {
+				try {
+					socket.send(JSON.stringify({ type: 'game', view }));
+				} catch (e) {
+					// socket is closing or already closed
+				}
+			}
+		}
+	}
+	async getGameView(tableId: number, user: User): Promise<GameView> {
+		return await this.cardGameService.view(tableId, user, this.connectedUserIds(tableId));
+	}
+	// Each of these returns what the player who asked may see after every answer it led to.
+	private async playerViews(tableId: number, user: User, steps: GameStep[]): Promise<GameView[]> {
+		await this.pushGame(tableId, steps);
+		if (steps.some((step) => step.state.lastEvent === 'dealEnded')) {
+			// a deal was written on the score sheet of the table
+			await this.notifyAll(`round added to table ${tableId}`);
+		}
+		const connected = this.connectedUserIds(tableId);
+		if (steps.length === 0) {
+			await this.pushGame(tableId);
+			return [await this.cardGameService.view(tableId, user, connected)];
+		}
+		return (await this.cardGameService.views(tableId, [user.id], connected, steps)).get(user.id)!;
+	}
+	async startGame(tableId: number, user: User): Promise<GameView[]> {
+		const steps = await this.cardGameService.start(tableId, user);
+		// partners can no longer be exchanged
+		await this.notifyAll(`game started on table ${tableId}`);
+		return await this.playerViews(tableId, user, steps);
+	}
+	async playGame(tableId: number, user: User, answer: string): Promise<GameView[]> {
+		return await this.playerViews(tableId, user, await this.cardGameService.play(tableId, user, answer));
+	}
+	async setGameBot(tableId: number, user: User, seat: number, on: boolean): Promise<GameView[]> {
+		const steps = await this.cardGameService.setBot(tableId, user, seat, on, this.connectedUserIds(tableId));
+		return await this.playerViews(tableId, user, steps);
+	}
+	async finishGame(tableId: number, user: User): Promise<string | null> {
+		return await this.cardGameService.finish(tableId, user);
+	}
+
+	// `game`: the socket of a game page, which is sent the game of its table as it is played.
+	async acceptSocket(game?: GameSocket): Promise<Response> {
 		const webSocketPair = new WebSocketPair();
 		const [client, server] = Object.values(webSocketPair);
-		this.ctx.acceptWebSocket(server);
+		if (game) {
+			this.ctx.acceptWebSocket(server, [tableTag(game.tableId)]);
+			server.serializeAttachment(game);
+			// the others see this player arrive, and the page gets the table as it stands
+			await this.pushGame(game.tableId);
+		} else {
+			this.ctx.acceptWebSocket(server);
+		}
 		return new Response(null, {
 			status: 101,
 			webSocket: client,
 		});
 	}
 	async webSocketClose(ws: WebSocket, code: number, reason: string) {
+		const game = ws.deserializeAttachment() as GameSocket | null;
 		try {
 			ws.close(code, reason);
 		} catch (e) {
 			// already closed, or a code that cannot be echoed back
+		}
+		if (game) {
+			// the others see this player leave
+			await this.pushGame(game.tableId, undefined, ws);
+		}
+	}
+	async webSocketError(ws: WebSocket) {
+		const game = ws.deserializeAttachment() as GameSocket | null;
+		if (game) {
+			await this.pushGame(game.tableId, undefined, ws);
 		}
 	}
 }

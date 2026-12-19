@@ -9,6 +9,7 @@
 		"start": "cf dev",
 		"test": "vitest",
 		"build": "cf build",
+		"build:engine": "sh scripts/build-engine.sh",
 		"cf-typegen": "cf workers types"
 	},
 	"devDependencies": {

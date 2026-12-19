@@ -1,4 +1,4 @@
-import { users, gameModes, tables, tablesUsers, rounds } from './schema';
+import { users, gameModes, tables, tablesUsers, rounds, cardGames } from './schema';
 
 // ======================================================================
 // USERS
@@ -78,3 +78,8 @@ export type InsertTableUser = typeof tablesUsers.$inferInsert;
 // ======================================================================
 export type Round = typeof rounds.$inferSelect;
 export type InsertRound = typeof rounds.$inferInsert;
+
+// ======================================================================
+// CARD GAMES
+// ======================================================================
+export type CardGame = typeof cardGames.$inferSelect;

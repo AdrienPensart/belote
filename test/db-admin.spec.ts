@@ -57,7 +57,7 @@ describe('Database admin', () => {
 	it('lists application tables and hides secrets when browsing', async () => {
 		const token = await createAdmin('dbbrowser');
 		const tables = (await (await worker.fetch(`${BASE}/admin/db/tables`, { headers: { Authorization: token } })).json()) as { name: string }[];
-		expect(tables.map((table) => table.name).sort()).toEqual(['gamesModes', 'rounds', 'tables', 'tables_users', 'users']);
+		expect(tables.map((table) => table.name).sort()).toEqual(['card_games', 'gamesModes', 'rounds', 'tables', 'tables_users', 'users']);
 
 		const page = (await (await worker.fetch(`${BASE}/admin/db/rows?table=users&limit=500`, { headers: { Authorization: token } })).json()) as {
 			columns: string[];
@@ -107,7 +107,7 @@ describe('Database admin', () => {
 		expect(exported.status).toBe(200);
 		expect(exported.headers.get('Content-Disposition')).toMatch(/filename="belote-schema-.*\.sql"/);
 		const schema = await exported.text();
-		for (const table of ['gamesModes', 'rounds', 'tables', 'tables_users', 'users']) {
+		for (const table of ['card_games', 'gamesModes', 'rounds', 'tables', 'tables_users', 'users']) {
 			expect(schema).toMatch(new RegExp(`CREATE TABLE [\`"]?${table}[\`"]?`));
 		}
 		expect(schema).not.toContain('INSERT INTO');
