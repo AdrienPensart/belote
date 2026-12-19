@@ -815,3 +815,164 @@ th.sortable {
 	color: var(--text-secondary);
 	white-space: nowrap;
 }
+
+/* Status bar of a table: name, score, and the links to its score sheet and its online game */
+.table_ready_status--bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 4px 12px;
+}
+
+.table_score {
+	font-size: 12px;
+}
+
+.table_link {
+	color: var(--gold);
+}
+
+.select_cell {
+	width: 30px;
+}
+
+#my_tables {
+	max-width: 1200px;
+	margin: 16px auto;
+	padding: 0 10px;
+}
+
+/* column titles: the long one on a wide screen, the short one on a phone */
+.th_short {
+	display: none;
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 768px) {
+	/* under 16px iOS zooms the whole page in as soon as a field gets the focus */
+	input:not([type='checkbox']):not([type='radio']):not([type='range']),
+	select,
+	textarea {
+		font-size: 16px !important;
+	}
+
+	/* things to tap are at least 40px high, and never glued to each other */
+	button,
+	.checkbox-toggle {
+		min-height: 40px;
+	}
+
+	input[type='checkbox'] {
+		width: 20px;
+		height: 20px;
+	}
+
+	.links-container {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px 4px;
+		padding: 6px;
+	}
+
+	.links-container a {
+		margin-right: 0;
+		padding: 11px 9px;
+		font-size: 13px;
+	}
+
+	.table_link {
+		display: inline-block;
+		padding: 9px 4px;
+		font-size: 13px;
+	}
+
+	.swap_partner {
+		margin-left: 0;
+		padding: 6px 10px;
+	}
+
+	#my_tables {
+		padding: 0 6px;
+	}
+
+	/* queue: title, count, votes and the way out on the first line, the two vote buttons on a
+	   line of their own, so that leaving the queue is never hit by mistake */
+	.queue_row {
+		padding: 6px 8px;
+	}
+
+	.queue_row button {
+		padding: 6px 12px;
+		font-size: 12px;
+	}
+
+	.queue_row__actions:last-child {
+		order: 0;
+		margin-left: 4px;
+	}
+
+	.queue_row__actions:not(:last-child) {
+		order: 1;
+		flex: 0 0 100%;
+	}
+
+	.queue_row__actions:not(:last-child) button {
+		flex: 1;
+	}
+
+	.queue_row__players {
+		order: 2;
+		font-size: 13px;
+	}
+
+	/* the list of players fits the width of a phone: short titles, tight cells, long names wrap */
+	.th_long {
+		display: none;
+	}
+
+	.th_short {
+		display: inline;
+	}
+
+	.tables th,
+	.tables td {
+		padding: 6px 4px;
+	}
+
+	body:not(.backend) .tables td.pseudo_cell {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+
+	/* backend: the list of players is wider than a phone and scrolls sideways; its fields stay small */
+	.tables td select {
+		max-width: 96px;
+		padding: 4px 2px;
+	}
+
+	.tables td button {
+		white-space: normal;
+	}
+}
+
+@media (max-width: 480px) {
+	#my_tables {
+		padding: 0 4px;
+	}
+
+	/* the rules above for 480px make the buttons and links smaller: keep them easy to tap */
+	.links-container a {
+		font-size: 13px;
+		margin-right: 0;
+	}
+
+	.checkbox-toggle {
+		font-size: 12px;
+	}
+
+	.tables th,
+	.tables td {
+		font-size: 11px;
+	}
+}

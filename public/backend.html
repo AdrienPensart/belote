@@ -7,6 +7,12 @@
 		<script src="/local_title.js"></script>
 		<link rel="stylesheet" href="/styles.css" />
 		<link rel="icon" type="image/png" href="/favicon.png" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<meta name="theme-color" content="#0d1117" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+		<link rel="apple-touch-icon" href="/favicon.png" />
 		<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
 		<script src="index_backend.js"></script>
 	</head>
@@ -127,7 +133,7 @@
 						<th ng-class="{'sortable': table.panama}" ng-click="vm.sortPanamaBy(table, 'pseudo')">Joueur{{vm.panamaSortMark(table, 'pseudo')}}</th>
 						<th ng-if="!table.panama">Equipe</th>
 						<th ng-class="{'sortable': table.panama}" ng-click="vm.sortPanamaBy(table, 'tarot')">Tarot{{vm.panamaSortMark(table, 'tarot')}}</th>
-						<th ng-class="{'sortable': table.panama}" ng-click="vm.sortPanamaBy(table, 'twoTables')">Deux tables{{vm.panamaSortMark(table, 'twoTables')}}</th>
+						<th ng-class="{'sortable': table.panama}" ng-click="vm.sortPanamaBy(table, 'twoTables')"><span class="th_long">Deux tables</span><span class="th_short">2 tables</span>{{vm.panamaSortMark(table, 'twoTables')}}</th>
 						<th ng-class="{'sortable': table.panama}" ng-click="vm.sortPanamaBy(table, 'ready')">Prêt{{vm.panamaSortMark(table, 'ready')}}</th>
 						<th ng-if="table.panama" class="sortable" ng-click="vm.sortPanamaBy(table, 'queue')">File{{vm.panamaSortMark(table, 'queue')}}</th>
 						<th ng-if="!table.panama">Fini</th>
@@ -143,7 +149,7 @@
 								ng-checked="vm.pseudosSelected.indexOf(user.pseudo)!== -1"
 							/>
 						</td>
-						<td ng-style="{'color': user.ready ? '#006400' : '#FF8C00'}">{{user.pseudo}}</td>
+						<td class="pseudo_cell" ng-style="{'color': user.ready ? '#006400' : '#FF8C00'}">{{user.pseudo}}</td>
 						<td ng-if="!table.panama"><span ng-style="{ color: user.team }" style="margin-right: 3px">{{user.team}}</span></td>
 						<td ng-if="!user.canPlayTarot" ng-click="vm.canPlayTarot(user.pseudo, true)" style="cursor: pointer">❌</td>
 						<td ng-if="user.canPlayTarot" ng-click="vm.canPlayTarot(user.pseudo, false)" style="cursor: pointer">✅</td>

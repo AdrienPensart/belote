@@ -167,6 +167,14 @@ angular.module('meltdownApp', [])
       });
     }
 
+    // the tables the player is seated at are shown first, the others (and the Panama) after
+    vm.isMyTable = function (table) {
+      return !table.panama && table.inThatTable;
+    };
+    vm.isOtherTable = function (table) {
+      return !vm.isMyTable(table);
+    };
+
     vm.refreshTables = function () {
       vm.refreshQueues();
       return $http.get('/tables').then((resp) => {

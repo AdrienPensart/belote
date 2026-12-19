@@ -7,6 +7,12 @@
 		<script src="/local_title.js"></script>
 		<link rel="stylesheet" href="/styles.css" />
 		<link rel="icon" type="image/png" href="/favicon.png" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<meta name="theme-color" content="#0d1117" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+		<link rel="apple-touch-icon" href="/favicon.png" />
 		<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
 		<script src="index_backend.js"></script>
 	</head>
@@ -40,7 +46,7 @@
 									<input type="email" ng-model="user.email" placeholder="Email" />
 								</div>
 							</td>
-							<td class="last-connection">{{vm.formatTimestamp(vm.lastConnection(user))}}</td>
+							<td class="last-connection" data-label="Dernière connexion">{{vm.formatTimestamp(vm.lastConnection(user))}}</td>
 							<td>
 								<div class="options-cell">
 									<label><input type="checkbox" ng-model="user.admin" />Admin</label>
@@ -167,6 +173,70 @@
 				}
 				.user-admin-table {
 					max-width: none;
+				}
+				/* one card per user instead of a row five columns wide */
+				.user-admin-table,
+				.user-admin-table tbody {
+					display: block;
+					overflow: visible;
+					border: none;
+					background: none;
+					box-shadow: none;
+				}
+				.user-admin-table thead {
+					display: none;
+				}
+				.user-admin-table tr {
+					display: block;
+					margin-bottom: 10px;
+					padding: 8px;
+					background: var(--card-surface, #0b1220);
+					border: 1px solid var(--border-color, #2a3b4d);
+					border-radius: 8px;
+				}
+				.user-admin-table td,
+				.user-admin-table td:first-child {
+					display: block;
+					position: static;
+					padding: 4px 0;
+					white-space: normal;
+					text-align: left;
+					background: none;
+					box-shadow: none;
+					border: none;
+				}
+				.identity-cell {
+					flex-direction: column;
+				}
+				.user-admin-table input[type='text'],
+				.user-admin-table input[type='email'],
+				.user-admin-table input[type='password'] {
+					margin-bottom: 0;
+				}
+				.user-admin-table input[type='email'] {
+					padding: 10px 12px;
+					background: var(--surface-dark);
+					border: 1px solid var(--border-color);
+					border-radius: var(--border-radius-sm);
+					color: var(--text-primary);
+				}
+				.last-connection::before {
+					content: attr(data-label) ' : ';
+					color: var(--text-secondary, #cbd5e1);
+				}
+				.options-cell {
+					display: flex;
+	flex-wrap: wrap;
+					gap: 4px 12px;
+					min-height: 36px;
+					align-items: center;
+				}
+				.admin-actions {
+					justify-content: flex-start;
+					gap: 8px;
+				}
+				.admin-actions button {
+					min-width: 48px;
 				}
 			}
 		</style>

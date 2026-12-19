@@ -1,0 +1,11 @@
+{
+	"name": "Belote @ Meltdown",
+	"short_name": "Meltdown",
+	"lang": "fr",
+	"start_url": "/",
+	"scope": "/",
+	"display": "standalone",
+	"background_color": "#0d1117",
+	"theme_color": "#0d1117",
+	"icons": [{ "src": "/favicon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
+}

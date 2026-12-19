@@ -7,6 +7,12 @@
 		<script src="/local_title.js"></script>
 		<link rel="stylesheet" href="/styles.css" />
 		<link rel="icon" type="image/png" href="/favicon.png" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<meta name="theme-color" content="#0d1117" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+		<link rel="apple-touch-icon" href="/favicon.png" />
 		<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
 		<script src="index_app.js"></script>
 	</head>
@@ -32,6 +38,11 @@
 				<button class="secondary_background" ng-click="ctrl.createTable('Belote')">Creer Table Belote</button>
 				<button class="secondary_background" ng-click="ctrl.createTable('Coinche')">Creer Table Coinche</button>
 			</div>
+		</div>
+
+		<!-- the table the player is seated at comes first: it is what they look for during a game -->
+		<div id="my_tables" ng-if="ctrl.onTable">
+			<div ng-repeat="table in ctrl.tables | filter: ctrl.isMyTable" ng-include="'table_block.html'"></div>
 		</div>
 
 		<div class="queues" ng-if="ctrl.tablesLoaded && !ctrl.onTable && ctrl.queues.length">
@@ -89,11 +100,10 @@
 			</div>
 		</div>
 
-		<div id="tables">
-			<div ng-repeat="table in ctrl.tables">
-				<div class="table_ready_status" style="display: flex; align-items: center; justify-content: space-between">
+		<script type="text/ng-template" id="table_block.html">
+				<div class="table_ready_status table_ready_status--bar">
 					<span>{{table.name}} : ({{table.readyCount}} / {{table.users.length}} prêts)</span>
-					<span ng-if="!table.panama && table.teams.length >= 2" style="font-size: 12px">
+					<span class="table_score" ng-if="!table.panama && table.teams.length >= 2">
 						<span ng-style="{ color: table.teams[0].name }">{{table.teams[0].name}}</span> {{table.scoreTeam1}} - {{table.scoreTeam2}}
 						<span ng-style="{ color: table.teams[1].name }">{{table.teams[1].name}}</span>
 						<span style="color: var(--text-secondary)">/ {{table.pointsLimit}}</span>
@@ -106,13 +116,13 @@
 					>
 						🔄 Échanger de partenaire
 					</button>
-					<a ng-if="!table.panama && table.inThatTable" href="/table?tableId={{table.id}}" style="color: var(--gold); margin-left: 10px"
+					<a ng-if="!table.panama && table.inThatTable" href="/table?tableId={{table.id}}" class="table_link"
 						>🃏 Compteur (beta)</a
 					>
 					<a
 						ng-if="!table.panama && (table.inThatTable || ctrl.user.admin) && table.teams.length === 2"
 						href="/play?tableId={{table.id}}"
-						style="color: var(--gold); margin-left: 10px"
+						class="table_link"
 						title="Jouer la partie en ligne, chacun sur son téléphone"
 						>🎴 Jouer en ligne</a
 					>
@@ -121,24 +131,24 @@
 				<table class="tables">
 					<thead ng-if="table.panama">
 						<tr>
-							<th class="sortable" ng-click="ctrl.sortPanamaBy(table, 'select')" title="Trier par cette colonne">Select{{ctrl.panamaSortMark('select')}}</th>
+							<th class="sortable" ng-click="ctrl.sortPanamaBy(table, 'select')" title="Trier par cette colonne"><span class="th_long">Select</span>{{ctrl.panamaSortMark('select')}}</th>
 							<th class="sortable" ng-click="ctrl.sortPanamaBy(table, 'pseudo')" title="Trier par cette colonne">Joueur{{ctrl.panamaSortMark('pseudo')}}</th>
 							<th class="sortable" ng-click="ctrl.sortPanamaBy(table, 'tarot')" title="Trier par cette colonne">Tarot{{ctrl.panamaSortMark('tarot')}}</th>
-							<th class="sortable" ng-click="ctrl.sortPanamaBy(table, 'twoTables')" title="Trier par cette colonne">Deux tables{{ctrl.panamaSortMark('twoTables')}}</th>
+							<th class="sortable" ng-click="ctrl.sortPanamaBy(table, 'twoTables')" title="Trier par cette colonne"><span class="th_long">Deux tables</span><span class="th_short">2 tables</span>{{ctrl.panamaSortMark('twoTables')}}</th>
 							<th class="sortable" ng-click="ctrl.sortPanamaBy(table, 'ready')" title="Trier par cette colonne">Prêt{{ctrl.panamaSortMark('ready')}}</th>
 							<th class="sortable" ng-click="ctrl.sortPanamaBy(table, 'queue')" title="Trier par cette colonne">File{{ctrl.panamaSortMark('queue')}}</th>
 						</tr>
 					</thead>
 					<tbody>
 						<tr ng-repeat="user in table.users" ng-class="user.ready ? 'user_ready' : 'user_not_ready'">
-							<td style="width: 30px" ng-if="table.panama">
+							<td class="select_cell" ng-if="table.panama">
 								<input
 									ng-click="ctrl.toggleUser(user.pseudo, $event.target.checked)"
 									type="checkbox"
 									ng-checked="ctrl.pseudosSelected.indexOf(user.pseudo)!== -1"
 								/>
 							</td>
-							<td ng-style="{ color: user.team }" ng-class="{'username_cell': user.pseudo == ctrl.user.pseudo}">
+							<td class="pseudo_cell" ng-style="{ color: user.team }" ng-class="{'username_cell': user.pseudo == ctrl.user.pseudo}">
 								{{user.pseudo}}<span ng-if="user.pseudo == ctrl.user.pseudo"> (you)</span>
 							</td>
 							<td ng-if="table.panama">{{user.canPlayTarot ? '✅' : '❌'}}</td>
@@ -157,7 +167,10 @@
 					</tbody>
 				</table>
 				<hr class="table_separator" style="margin: 10px auto" />
-			</div>
+		</script>
+
+		<div id="tables">
+			<div ng-repeat="table in ctrl.tables | filter: ctrl.isOtherTable" ng-include="'table_block.html'"></div>
 		</div>
 
 		<div class="links-container" ng-if="ctrl.tablesLoaded">
